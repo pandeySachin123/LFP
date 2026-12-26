@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LFP Battery Factory | 20-stage simulator</title>
+<style>
+#spec{margin-top:14px;background:#0d1a2b;border:1px solid #29425a;border-radius:12px;padding:18px;font-size:14px;line-height:1.55;color:#c3d6e8;overflow-wrap:anywhere}
+#spec h2{margin:6px 0;color:white}#spec small,#spec a,#modes a{color:#70e3c2}
+#spec summary{padding:14px 0;color:#8ecbff;cursor:pointer;font-weight:bold}
+#spec details{border-top:1px solid #29425a}#spec details div{display:grid;grid-template-columns:32% 1fr;gap:12px;padding:9px;background:#12263a;margin-bottom:3px}
+#spec details span:first-child{color:#8fe7cf}
+#modes{padding:0 16px 12px;font-size:13px;line-height:1.6}
+#modes button{margin:0 6px 7px 0}#modes button[aria-pressed=true]{background:#164942;color:#89ffda;border-color:#429e87}
+@media(max-width:540px){#spec details div{grid-template-columns:1fr;gap:2px}}
+
+*{box-sizing:border-box}
+body{margin:0;background:#07101c;color:#e4edf7;font-family:Arial,sans-serif}
+main{max-width:1250px;margin:auto;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.brand{font-size:11px;letter-spacing:3px;color:#55dcb8;font-weight:bold}
+h1{font-size:clamp(20px,3vw,29px);margin:7px 0}
+.subtitle{font-size:12px;color:#8fa6c0}
+.badge{border:1px solid #236451;background:#102e2b;color:#6ce4bd;border-radius:8px;padding:11px;text-align:center;font-size:12px;white-space:nowrap}
+.badge b{display:block;font-size:19px;margin-bottom:4px}
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:13px}
+.phase{padding:12px;border:1px solid #263a50;border-radius:9px;background:#101e30;font-size:12px;color:#8da6c1;cursor:pointer;text-align:left}
+.phase.active{background:#103a36;border-color:#2c8873;color:#7af1ca}
+.phase b{display:block;margin-bottom:5px;font-size:13px}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px}
+aside{background:#0d1a2b;border:1px solid #20354e;border-radius:13px;padding:9px;max-height:850px;overflow:auto}
+aside h3{font-size:10px;letter-spacing:1.6px;color:#8fa8c5;margin:12px 8px}
+.nav{display:flex;align-items:center;gap:9px;width:100%;border:1px solid transparent;background:transparent;color:#9bb0ca;text-align:left;padding:9px 7px;border-radius:7px;cursor:pointer;font-size:12px}
+.nav:hover{background:#182c42}
+.nav.active{background:#123c38;border-color:#246b5f;color:#8af4d4}
+.nav.done{color:#70bda9}
+.num{background:#1b2e45;min-width:25px;height:25px;display:grid;place-items:center;border-radius:6px;font-size:11px}
+.active .num{background:#57d9b3;color:#092421;font-weight:bold}
+.panel{min-width:0}
+.scene{background:#0d1a2a;border:1px solid #24384e;border-radius:14px;overflow:hidden}
+.scenehead{padding:16px 17px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.scenehead h2{font-size:21px;margin:5px 0}
+.kicker{font-size:10px;color:#65dec1;letter-spacing:1.7px}
+.machine{color:#92aac4;font-size:12px}
+.status{background:#142d32;border:1px solid #2a5a54;color:#72ebc5;font-size:10px;padding:7px 10px;border-radius:20px;white-space:nowrap}
+canvas{width:100%;display:block;background:#091523}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #1d3047;font-size:11px;color:#a6b9d1}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+.explanation{padding:16px 18px;background:#11263a;border-top:1px solid #23405a;min-height:95px}
+.explanation b{font-size:14px;color:#6de6c3}
+.explanation p{font-size:14px;line-height:1.65;margin:7px 0 0;color:#d9e5f3}
+.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0}
+button,select{font-family:inherit;font-size:12px;cursor:pointer;background:#172a40;border:1px solid #304760;border-radius:7px;color:#d1e1f3;padding:11px 13px}
+button:hover{background:#28425c}
+button.primary{background:#62e1bc;color:#062d26;font-weight:bold;border-color:transparent;min-width:85px}
+button.auto{border-color:#3b9e85;color:#80e9c9;background:#11362f}
+input[type=range]{appearance:auto;accent-color:#61dfb9;width:100%;margin:13px 0 0;cursor:pointer}
+.progresslabels{display:flex;justify-content:space-between;color:#879fb9;font-size:11px;margin-top:5px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.card{background:#0e1e30;border:1px solid #233950;border-radius:10px;padding:14px;min-height:93px}
+.card b{display:block;color:#7ebdfa;font-size:10px;letter-spacing:1.6px;margin-bottom:8px}
+.card p{margin:0;color:#d2dfef;font-size:13px;line-height:1.55}
+.card:nth-child(2) b{color:#64e1bc}
+.card:nth-child(3) b{color:#f6ce79}
+.card:nth-child(4) b{color:#fb9c91}
+.overall{height:5px;background:#1b2d42;border-radius:10px;overflow:hidden;margin:10px 0 16px}
+.overall div{height:100%;background:#59e0b7;transition:width .2s}
+.bottom{color:#819ab5;font-size:11px;line-height:1.6;text-align:center;padding:18px 5px}
+.mobileSelect{display:none;width:100%;margin-bottom:12px}
+@media(max-width:760px){
+main{padding:10px}.layout{display:block}aside{display:none}.mobileSelect{display:block}.phase{padding:9px;font-size:10px}.phase b{font-size:11px}.scenehead{padding:13px}.scenehead h2{font-size:18px}.badge{font-size:10px}.badge b{font-size:16px}.card{padding:11px}.card p{font-size:12px}.controls button,.controls select{padding:10px 11px}.explanation p{font-size:13px}.legend{gap:9px;font-size:10px}.brand{letter-spacing:2px}}
+#readout{padding:10px 16px;background:#0c2031;border-block:1px solid #253c50}
+.capline{font-size:10px;font-weight:bold;letter-spacing:1.2px;color:#97b3ca;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.capline a,#process a{color:#74ead3;letter-spacing:0;font-size:13px}
+#meters,.track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#meters div{padding-left:10px;border-left:2px solid #5499d6;font-size:12px;color:#b4cade}
+#meters div:first-child{border-color:#edb163}
+#meters b{display:block;font-size:clamp(14px,1.35vw,20px);color:#def4ff;margin-top:5px;font-variant-numeric:tabular-nums}
+#meters div:first-child b{color:#ffce8d}
+.track{margin:0;padding:8px;background:#091523}
+.track button{position:relative;text-align:left;padding:10px 7px;background:#132437;border:none;color:#a5bdcf;overflow:hidden}
+.track button:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:#62ebc1;transform-origin:left;transform:scaleX(var(--fill,0))}
+.track .now{color:#93fbd8;background:#123839}
+#process{padding:17px 18px;background:#0e1e30;border:1px solid #29425a;border-radius:12px;line-height:1.55;font-size:14px;color:#d0e1ee}
+#process h3{color:#80e3cc;margin:0 0 8px;font-size:16px}
+#process p{margin:7px 0 12px}
+#process strong{color:#fed194}
+#process details{margin-top:10px;border-top:1px solid #30475b;padding-top:10px;color:#aac4da}
+#process summary{cursor:pointer;color:#bee6ff}
+#process a{display:inline-block;margin-right:14px}
+#process .fields{display:flex;gap:6px;flex-wrap:wrap;margin-block:8px 12px}
+.fields span{background:#192f45;padding:5px 9px;border-radius:5px;font-size:13px}
+aside{position:sticky;top:8px;max-height:min(850px,96vh)}
+@media(max-width:580px){#meters{grid-template-columns:1fr}#meters div{display:flex;align-items:center;justify-content:space-between;gap:6px}#meters b{margin:0;font-size:14px;text-align:right}.track button{font-size:11px}.capline{letter-spacing:.4px}#process{font-size:13px}.capline a{font-size:11px}#readout{padding:10px}}
+#kit,#catalog{background:#0c1c2c;color:#d3e4f4;border:1px solid #2b455c;border-radius:13px;padding:16px;margin-top:14px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#kit h3{margin:4px 0;font-size:20px;color:#83e6ca}
+#kit p{margin:3px 0 12px;color:#aac0d6}
+#kit .entry{display:grid;grid-template-columns:minmax(118px,23%) 1fr;gap:12px;border-top:1px solid #243d55;padding:12px 0}
+#kit b,#catalog b{color:#85c7ff}
+#kit .entry:nth-of-type(7) b{color:#ffcc85}
+#kit details{background:#10263a;border-radius:7px;padding:10px 12px;margin:7px 0}
+#kit summary{cursor:pointer;color:#95e0d3;font-weight:600}
+#kit a,#catalog a{color:#74e8c9}
+.tools,#quick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+#quick{padding:0 15px 10px;margin-top:0;color:#add7e9;font-size:13px}
+#quick button,.tools button{color:#91edda;padding:8px 10px}
+#catalog{margin:auto;width:min(900px,95vw);max-height:95dvh}
+#catalog::backdrop{background:#020c17ca}
+#catalog input{width:100%;padding:12px;background:#081826;color:white;border:1px solid #476584;border-radius:8px;font-size:16px;margin:10px 0}
+#results{height:55dvh;overflow:auto}
+#results article{padding:10px 0;border-top:1px solid #284058}
+#results p{margin:3px 0}
+#results small{color:#adc1d6}
+@media(max-width:600px){#kit .entry{grid-template-columns:1fr;gap:4px}#kit .capline{flex-wrap:wrap}#quick span{width:100%}}
+#sizing label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:8px 0}#sizing input{width:90px;padding:6px;border:1px solid #407489;background:#091725;color:white;border-radius:5px;font-size:16px}#sizing output{display:block;background:#103d37;padding:9px;color:#99fcdc;margin-bottom:9px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="brand">LFP • CELL MANUFACTURING</div><h1>Battery Factory Simulator</h1><div class="subtitle">20 production stages · Interactive Hinglish training</div></div>
+<div class="badge"><b>314 Ah</b>3.2 V · PRISMATIC</div>
+</header>
+<div class="phases">
+<button class="phase active" onclick="go(0)"><b>01. Electrode</b>Steps 01–07</button>
+<button class="phase" onclick="go(7)"><b>02. Cell Assembly</b>Steps 08–13</button>
+<button class="phase" onclick="go(13)"><b>03. Cell Finishing</b>Steps 14–20</button>
+</div>
+<div class="overall"><div id="overall"></div></div>
+<select class="mobileSelect" id="mobile" onchange="go(+this.value)"></select>
+<div class="layout">
+<aside><h3>PRODUCTION LINE</h3><div id="nav"></div></aside>
+<section class="panel">
+<div class="scene">
+<div class="scenehead">
+<div><div id="kicker" class="kicker"></div><h2 id="title"></h2><div class="machine" id="machine"></div></div>
+<div class="status" id="status">● RUNNING</div>
+</div>
+<div id="modes"><button id="prep" onclick="mode(false)">01A · Slurry preparation</button><button id="tank" onclick="mode(true)">01B · Transfer at 42 RPM</button>
+<div>Preparation RPM unspecified · TMAX-JBT100 transfer agitator runs at 42 RPM. <a href="#spec" onclick="if(auto)toggleAuto()">View specifications ↓</a></div></div>
+<div id="quick"><span id="transport"></span><button onclick="if(auto)toggleAuto();$('kit').scrollIntoView()">Machine & materials ↓</button><button onclick="showAll()">Search specifications</button></div><div id="readout">
+<div class="capline">REFERENCE VALUES · FOR TRAINING <a href="#process" onclick="if(auto)toggleAuto()">Units & sources ↓</a></div>
+<div id="meters"></div></div>
+<canvas id="cv" width="1600" height="820"></canvas><div class="track" id="track"></div>
+<div class="legend">
+<span><i class="dot" style="background:#52a9ff"></i>Anode (−)</span>
+<span><i class="dot" style="background:#4bdb9e"></i>Cathode (+)</span>
+<span><i class="dot" style="background:#ffd06b"></i>Separator</span>
+<span><i class="dot" style="background:#38d2e9"></i>Electrolyte</span>
+<span><i class="dot" style="background:#b7c9db"></i>Metal / Casing</span>
+</div>
+<div class="explanation"><b id="action"></b><p id="desc"></p></div>
+</div>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Stage animation timeline">
+<div class="progresslabels"><span id="percent">0%</span><span id="progress"></span></div>
+<div class="controls">
+<button onclick="go(Math.max(0,index-1))">← Prev</button>
+<button class="primary" id="play" onclick="toggle()">Ⅱ Pause</button>
+<button onclick="restart()">↻ Replay</button>
+<button onclick="go(Math.min(19,index+1))">Next →</button>
+<button class="auto" id="auto" onclick="toggleAuto()">Auto Line OFF</button>
+<select id="speed" aria-label="Animation speed">
+<option value=".25">0.25×</option>
+<option value=".5">0.5×</option>
+<option value="1" selected>1× Speed</option>
+<option value="2">2× Speed</option>
+<option value="4">4× Speed</option>
+</select>
+<button id="variant" style="display:none" onclick="winding=!winding;restart();update()"></button>
+</div>
+<section id="process"></section><section id="kit"></section><section id="spec">
+<div class="kicker">STEP 01 &nbsp; / &nbsp; EQUIPMENT REFERENCE</div>
+<h2>TMAX-JBT100 <small>100 L</small></h2>
+<a href="https://www.tmaxcn.com/100l-vacuum-planetary-mixer-tailored-for-battery-r-d-labs-high-viscosity-industrial-production-lines_p3407.html" target="_blank" rel="noopener">Xiamen TMAX · Product details ↗</a>
+<p>The product title refers to a vacuum planetary mixer. Sections I and II describe a removable bucket and a transfer head used after mixing. Confirm the primary mixer drives and operating recipe with TMAX.</p>
+<div id="groups"></div>
+</section>
+<div class="cards">
+<div class="card"><b>01 / INPUT MATERIAL</b><p id="input"></p></div>
+<div class="card"><b>02 / OUTPUT</b><p id="output"></p></div>
+<div class="card"><b>03 / QUALITY CHECK</b><p id="qc"></p></div>
+<div class="card"><b>04 / POSSIBLE DEFECT</b><p id="defect"></p></div>
+</div>
+</section>
+</div>
+<div class="bottom">Educational animation · Illustrative 314 Ah LFP cell · Dimensions, time and readings are simplified.<br>Actual production sequence and acceptance limits depend on the validated cell design.</div>
+</main><dialog id="catalog" aria-label="Specification search"><div class="capline">ALL STAGES · SPECIFICATIONS <button onclick="$('catalog').close()">Close ×</button></div><input id="lookup" type="search" aria-label="Find specifications" placeholder="Try NMP, belt, 07, vacuum, kg or dew point" oninput="findRows()"><div id="results"></div><div class="tools"><span id="count"></span><button onclick="exportSpecs()">Export all stages · CSV</button></div></dialog>
+<script>
+const data=[
+["Slurry Mixing","Vacuum Planetary Mixer","Electrode ka paste banana","Cathode aur Anode ki slurry alag tanks mein prepare hoti hai. Mixer powder, binder aur liquid ko uniformly mix karta hai. Vacuum unwanted air bubbles kam karta hai.","LFP + Carbon + PVDF + NMP / Graphite + CMC + SBR + DI Water","Uniform cathode aur anode slurry","Viscosity, solid content, dispersion, air bubbles","Uneven coating, poor conductivity, high internal resistance"],
+["Coating","Slot Die Coating Machine","Metal foil par slurry lagana","Green LFP slurry Aluminium foil par aur blue Graphite slurry Copper foil par coat hoti hai. Foil moving current collector ka kaam karti hai.","Electrode slurry, Aluminium foil, Copper foil","Uniform wet coated electrode rolls","Mass loading, thickness, coating width, surface","Pinholes, uneven coating, exposed foil"],
+["Drying","Multi-zone Drying Oven","Solvent evaporate karna","Wet coated foil heated oven se travel karti hai. Cathode coating se NMP aur Anode coating se water remove hota hai. Exhaust system vapours collect karta hai.","Wet coated electrode roll","Dry coated electrode roll","Residual solvent, adhesion, surface cracks","Cracking, binder migration, remaining solvent"],
+["Calendering","Precision Roller Press","Electrode ko compress karna","Do heavy rotating rollers electrode ko compress karte hain. Thickness kam aur density increase hoti hai. Electrolyte ke liye required porosity maintain karna bhi zaroori hai.","Dried coated electrode","Controlled thickness aur density wala electrode","Thickness, porosity, density, adhesion","Overcompression, cracks, restricted ion transport"],
+["Slitting","High Precision Slitting Machine","Wide roll ko narrow strips mein cut karna","Rotating blades wide electrode web ko required width ki strips mein divide karte hain. Har strip ko separate roll par rewind kiya jaata hai.","Wide electrode roll","Narrow electrode rolls","Width, burr height, dust, edge quality","Sharp burrs aur metal particles se short-circuit risk"],
+["Vacuum Drying","Vacuum Baking Oven","Remaining moisture remove karna","Electrode rolls vacuum chamber mein heat aur low pressure ki help se dry hote hain. Pehle drying mein bulk solvent remove hua tha. Yahan residual moisture kam hoti hai.","Slit electrode rolls","Low-moisture electrode rolls","Residual moisture, vacuum stability, drying uniformity","Electrolyte degradation, gas generation, reduced life"],
+["Notching & Cutting","Laser Notching / Die Cutting","Electrode sheets aur tabs banana","Electrode foil ko required shape mein cut karte hain. Electrical connection ke liye uncoated metal ka tab chhoda jaata hai.","Dry electrode roll","Individual electrodes with current collector tabs","Tab dimensions, alignment, burrs, contamination","Damaged tabs, sharp edges, wrong dimensions"],
+["Stacking / Winding","Z-Stacking / Winding Machine","Har electrode ke beech separator","Anode aur Cathode alternate arrangement mein lagte hain. Yellow separator direct electrical contact rokta hai. Z-stacking mein ek continuous separator ko baar-baar fold kar sakte hain.","Anode, Cathode, Separator","Electrode stack ya jelly roll","Alignment, separator coverage, overhang, wrinkles","Misalignment, separator damage, internal short circuit"],
+["Tab Welding","Ultrasonic / Laser Welder","Same polarity ke tabs connect karna","Saare Anode tabs negative terminal assembly se aur Cathode tabs positive terminal assembly se connect hote hain. Ek cell ka nominal voltage 3.2 V hi rehta hai.","Electrode stack, tabs, current collectors","Electrically connected stack","Weld strength, resistance, alignment, particles","Weak joint, heating, high connection resistance"],
+["Cell Casing","Automatic Can Insertion Machine","Electrode stack ko casing mein dalna","Insulated electrode assembly ko aluminium can mein carefully insert karte hain. Casing mechanical protection aur electrolyte containment provide karti hai.","Insulated electrode assembly, aluminium can","Electrode assembly inside casing","Insertion depth, insulation, alignment","Scratched insulation, crushed electrode, casing damage"],
+["Cap Welding","Laser Seam Welding Machine","Top cover ko casing se join karna","Laser top cover aur aluminium casing ke joint par travel karke seam weld banata hai. Electrolyte filling ke liye port accessible rehta hai.","Casing, top cover, terminals, safety vent","Assembled dry cell with filling port","Weld continuity, leakage, insulation, seam quality","Porosity, weak seam, casing leakage"],
+["Electrolyte Filling","Vacuum Electrolyte Filling Machine","Cell ke andar electrolyte fill karna","Filling nozzle se measured electrolyte cell mein enter karta hai. Electrolyte lithium ions ke movement ke liye medium provide karta hai.","Dry cell, lithium salt-based electrolyte","Electrolyte-filled cell","Fill mass, moisture, dose accuracy, leakage","Underfilling, contamination, excess electrolyte"],
+["Wetting / Soaking","Controlled Wetting Station","Electrolyte ko pores mein pahunchana","Electrolyte dheere-dheere porous electrodes aur separator mein penetrate karta hai. Sponge mein water absorb hone jaisa concept samjho.","Electrolyte-filled cell","Uniformly wetted electrode assembly","Wetting consistency, mass, process time, temperature","Dry spots, uneven formation, increased resistance"],
+["Formation","Formation Charger-Discharger","First controlled charging aur SEI formation","Charging ke dauran lithium ions Cathode se Anode ki taraf move karte hain. Anode surface par protective SEI layer develop hoti hai. Kuch gases bhi generate hoti hain.","Wetted cell, controlled electrical supply","Electrochemically activated cell","Voltage, current, temperature, first-cycle efficiency","Unstable SEI, capacity loss, abnormal gas generation"],
+["Degassing","Vacuum Degassing System","Formation gases remove karna","Prismatic cell mein design ke according filling port ya dedicated opening se formation gas evacuate hoti hai. Pouch cell mein extra gas pocket use ho sakta hai.","Formed cell with residual gas","Degassed cell","Gas evacuation, electrolyte loss, pressure behaviour","Swelling, trapped gas, poor electrode contact"],
+["Final Sealing","Sealing Pin Laser Welding Machine","Filling port permanently seal karna","Prismatic cell ka filling port clean karke sealing plug ya pin lagaya jaata hai. Validated design ke according laser welding se seal complete hoti hai. Pouch cell mein heat sealing aur edge folding hoti hai.","Degassed cell, sealing pin / plug","Permanently sealed cell","Seal integrity, weld appearance, leakage","Electrolyte leakage, moisture entry, weak seal"],
+["Aging","Aging Chamber & OCV Tester","Cell stability observe karna","Cell ko controlled conditions mein store karke voltage change observe karte hain. Excessive self-discharge wala cell further investigation ke liye hold kiya jaata hai.","Sealed, formed cells","Stability-screened cells","OCV drop, K-value, temperature, swelling","Abnormal self-discharge, internal defect"],
+["Capacity Grading","Cell Cycler & Sorting Machine","Actual Ah capacity measure karna","Controlled discharge se cell ki delivered capacity measure hoti hai. Example mein 157 A × 2 hours = 314 Ah. Similar performance wale cells ko group karte hain.","Aged cells","Capacity aur resistance ke according grouped cells","Ah, Wh, ACIR, DCIR, test temperature","Low capacity, high resistance, mismatched cells"],
+["Final Inspection","End-of-Line Testing Station","Dispatch se pehle final verification","OCV, insulation, resistance, dimensions, leakage, polarity aur QR traceability verify karte hain. MES mein previous process results bhi check hote hain.","Graded cells and production records","Quality-released cells","Electrical, mechanical, visual and traceability checks","Leakage, dent, wrong polarity, failed electrical tests"],
+["Packaging & Dispatch","Automated Packing & Palletizing","Finished cell ko shipment ke liye prepare karna","Approved cells ko required shipping SOC par prepare karte hain. Terminal protection, insulation, identification aur protective packaging ke baad compliant shipment ke liye release karte hain.","Quality-approved 314 Ah LFP cells","Packed cells ready for authorized dispatch","Shipping SOC, packing, labels, documents, terminal protection","Transport damage, short circuit, wrong identification"]
+];
+const $=x=>document.getElementById(x),canvas=$('cv'),g=canvas.getContext('2d');
+g.scale(2,2);
+const B='#52a9ff',G='#4bdb9e',Y='#ffd06b',C='#38d2e9',S='#b7c9db',W='#e4effb',M='#8faac6',O='#ef9e67',R='#f58279',D='#102237';
+let index=0,p=0,playing=true,auto=false,winding=false,last=performance.now(),pauseTime=0;
+let transfer=false;
+const rpm=42;
+const groups=[
+['Process sequence · § I–II',`01  Prepare slurry|Primary mixing and dispersion speeds, duration, temperature, solids and viscosity targets are unspecified. Ingredients in the simulator are illustrative.
+02  Move bucket|Roll the prepared batch to the lifting station.
+03  Fit head|The covered bucket becomes a transfer vessel.
+04  Agitate|${rpm} RPM fixed • keeps particles suspended. No run time specified.
+05  Deliver|Quick connection to bulk storage or coater. Transfer rate unspecified.`],
+['Vessel & jacket · § II',`Volume|140 L total • 45–100 L working
+Bore × depth|596 × 500 mm
+Wetted surfaces|SS304
+Bucket|Casters • interchangeable with 100 L mixer bucket
+Thermal jacket|Single layer along sides and base • heating or cooling
+Connection|G¾″ quick coupling • ≤0.4 MPa
+Circulation by customer|Inlet ≤8 °C • flow >40 L/min
+Bottom outlet|1 × G1½″ three-piece ball valve • 2″ ISO quick coupling
+Ambient range|−10 to +120 °C as listed. Confirm application with supplier.`],
+['Agitator & clearances · § II',`Drive|1 × 1.1 kW • 50 Hz • ${rpm} RPM fixed
+Assembly|1 shaft • 1 SS304 impeller • inclined paddle with screw strip
+Diameter|576 mm
+Peripheral velocity|1.2 m/s as listed
+Clearances|Wall 10 mm • base 8 mm
+Function|Limits settling during slurry handling`],
+['Cover & vacuum · § II',`Lid|SS304
+Feed|1 × 1″ ISO quick connector
+Windows|2 × DN80 • tempered glass
+Vacuum / vent|1 × G¾″
+Digital gauge fitting|1 × M14 × 1.5 female thread
+Customer vacuum supply|8 L/s • 2X-8
+Leak test|−0.098 MPa initially • >−0.085 MPa over 24 h without leakage, as printed. Verify inequality with TMAX before acceptance. This is a retention test, not a mixing setting.`],
+['Power, controls & interlock · § II',`Electrical supply|Three-phase AC • 380 V ±5% • 50 Hz
+Main power|>1 kW
+Cabinet|Inverter and low-voltage hardware
+Operator interface|Manual electrical panel with instruments, knobs and pushbuttons
+Switches|Start ×1 • stop ×1 • work light ×1
+Emergency stop|1 interlock • stops motion immediately and blocks further operation`],
+['Dimensions & site utilities · § II, IV',`L × W × H|830 × 830 × 1474.5 mm
+Mass / finish|≈250 kg • ivory white
+Floor|400 kg/m² • level and clean
+Headroom|Workshop >3.0 m • allow lift and service access
+Door opening|Height >2.0 m • width >1.5 m
+Placement|Use supplier layout drawing
+Water|Size for heat load • forced cooling preferred • optional winter heating
+Winter conditions|Above 20 °C for hydraulic oil and lubrication
+Compressed air|5–7 kgf/cm² • 50 L/min for pump and auxiliaries
+Restrictions|Exclude corrosive or explosive gases and liquids`],
+['Seals & standard spares · § II–III',`Static / dynamic|O-ring / mechanical or skeleton seal
+Domestic sourcing|Seals, valves and grease
+Lid ring|1 × silicone • ΦD × ΦN
+Window rings|2 × silicone
+Feed gasket|1 × silicone
+Window panes|2 × tempered glass
+Fit|Order to supplier dimensions for this model`],
+['Supplier terms · Product overview',`Compliance claims|CE, ISO, RoHS, SGS, UL • request model-specific documents
+Support|Limited warranty for 1 year • lifetime technical assistance
+Delivery|60 days listed
+Payment|Card, PayPal, T/T, Western Union or LC
+Contact|David@tmaxcn.com • Davidtmaxcn@gmail.com
+WhatsApp / WeChat|+86 18659217588 / 18659217588`]
+];
+groups.forEach(([heading,rows],i)=>{
+ const d=document.createElement('details');d.open=i===0;
+ const s=document.createElement('summary');s.textContent=heading;d.append(s);
+ for(const row of rows.split('\n')){
+ const div=document.createElement('div');
+ row.split('|').forEach(v=>{const el=document.createElement('span');el.textContent=v;div.append(el)});
+ d.append(div)
+ }
+ $('groups').append(d);
+ d.ontoggle=()=>{if(d.open&&auto&&index===0)toggleAuto()}
+});
+function mode(on){transfer=on;auto=false;restart();update()}
+function drawHead(t){
+ const angle=t*10*rpm*2*Math.PI/60;
+ label('TRANSFER TANK',192,77,G);label('IMPELLER  /  TOP VIEW',574,77,C);
+ box(76,141,232,182,'#224f61',15);box(84,181,216,133,'#1b695c',10);
+ border(76,141,232,182,S,15,5);metal(66,130,252,14);metal(162,91,60,39);
+ line(192,134,192,286,S,8);
+ for(let j=0;j<2;j++)for(let i=0;i<70;i++){
+ let u=i/70,v=(i+1)/70,x=q=>192+103*Math.cos(angle+q*5+j*Math.PI);
+ line(x(u),197+u*107,x(v),197+v*107,j?S:W,5)
+ }
+ line(192,323,192,344,S,7);arrow(192,344,283,344,G);txt('Outlet',310,344);
+ circ(574,215,116,S);circ(574,215,110,'#184c4b');
+ for(let j=0;j<2;j++){
+ const a=angle+j*Math.PI,x=574+100*Math.cos(a),y=215+100*Math.sin(a);
+ line(574,215,x,y,S,13);circ(x,y,9,j?S:Y)
+ }
+ circ(574,215,14,W);txt('42 RPM',387,203,G,22,'center',700);txt('FIXED',387,228,M,13);
+ footer('Yellow marker = one blade end   •   7 turns in 10 seconds at 1×   •   Schematic')
+}
+
+const visited=new Set();
+const cl=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=cl(x);return x*x*(3-2*x)},lerp=(a,b,x)=>a+(b-a)*x;
+const pad=n=>String(n).padStart(2,'0');
+function box(x,y,w,h,col,r=4){if(w<=0||h<=0)return;g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=col;g.fill()}
+function border(x,y,w,h,col='#37516b',r=5,width=1){g.beginPath();g.roundRect(x,y,w,h,r);g.strokeStyle=col;g.lineWidth=width;g.stroke()}
+function line(x,y,X,Y,col,w=1,d=[]){g.beginPath();g.setLineDash(d);g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=col;g.lineWidth=w;g.stroke();g.setLineDash([])}
+function txt(s,x,y,col=W,size=14,align='center',weight=500){g.font=weight+' '+size+'px Arial';g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)}
+function circ(x,y,r,col){if(r<=0)return;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=col;g.fill()}
+function path(points,col,w=2){g.beginPath();points.forEach((a,i)=>i?g.lineTo(...a):g.moveTo(...a));g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+function fill(points,col){g.beginPath();points.forEach((a,i)=>i?g.lineTo(...a):g.moveTo(...a));g.closePath();g.fillStyle=col;g.fill()}
+function arrow(x,y,X,Y,col=C){line(x,y,X,Y,col,2);let a=Math.atan2(Y-y,X-x);for(let d of [-.5,.5])line(X,Y,X-10*Math.cos(a+d),Y-10*Math.sin(a+d),col,2)}
+function label(s,x,y,col=M){txt(s,x,y,col,15,'center',600)}
+function roller(x,y,r,a,col=S){
+let rim=g.createRadialGradient(x-r*.3,y-r*.4,0,x,y,r);rim.addColorStop(0,'#e1eff8');rim.addColorStop(.65,'#6483a1');rim.addColorStop(1,'#1d354a');
+circ(x,y,r,'#334a61');circ(x,y,r-4,col);circ(x,y,r*.65,rim);circ(x,y,r*.28,'#1b334b');for(let j=0;j<4;j++){let z=a+j*Math.PI/2;line(x+Math.cos(z)*r*.32,y+Math.sin(z)*r*.32,x+Math.cos(z)*r*.58,y+Math.sin(z)*r*.58,'#c3d6e7',2)}}
+function spark(x,y,k){for(let i=0;i<13;i++){let a=i*2.4+k*8,r=5+17*((i*.31+k*9)%1);line(x,y,x+Math.cos(a)*r,y+Math.sin(a)*r,Y,1.3)}circ(x,y,5,'#fff8dc')}
+function metal(x,y,w,h){let grad=g.createLinearGradient(x,y,x+w,y);grad.addColorStop(0,'#546e89');grad.addColorStop(.28,'#c5d8e8');grad.addColorStop(.75,'#829bb5');grad.addColorStop(1,'#405c77');box(x,y,w,h,grad,6)}
+function belt(y,t,x=45,w=710){
+box(x,y,w,26,'#263c54',8);for(let i=0;i<w-17;i+=24)roller(x+14+i,y+13,9,t*25,'#6e859d');
+box(x,y-6,w,7,'#337988',2);for(let u=0;u<w-10;u+=26){let X=x+((u+t*330)% (w-10));line(X,y-5,X+4,y-1,'#7ad1c4',1.5)}
+line(x,y,x+w,y,'#89a4bc',2);for(let i=0;i<4;i++)box(x+32+i*(w-64)/3,y+26,9,25,'#3e556d')
+}
+function cell(x,y,w,h,cap=true,inside=false,level=0){
+metal(x,y,w,h);border(x,y,w,h,'#a9c4dc',6);
+if(inside){
+box(x+8,y+7,w-16,h-15,'#0c1b2b');
+for(let i=0;i<14;i++){let yy=y+16+i*(h-32)/14;box(x+16,yy,w-32,Math.max(2,(h-32)/14-3),i%2?G:B,1);line(x+13,yy-1,x+w-13,yy-1,Y,1.2)}
+if(level>0)box(x+8,y+h-8-(h-16)*level,w-16,(h-16)*level,'#38d2e95e',1)
+}else{
+let wrap=g.createLinearGradient(x,y,x+w,y+h);
+wrap.addColorStop(0,'#103d59');wrap.addColorStop(.32,'#327ca7');wrap.addColorStop(.66,'#13527a');wrap.addColorStop(1,'#0e344b');
+box(x+6,y+7,w-12,h-14,wrap,5);
+if(w>90){for(let j=0;j<31;j++)box(x+w*.24+j*w*.016,y+h*.83,1+(j*7%3),h*.07,'#092c43',0)}
+box(x+10,y+10,w-20,7,'#347997',2);
+if(w>67){txt('LFP',x+w/2,y+h*.41,W,Math.min(24,w*.2),'center',700);txt('314 Ah',x+w/2,y+h*.6,'#b5e7f3',Math.min(16,w*.15));if(w>100)txt('3.2 V',x+w/2,y+h*.74,'#b5e7f3',13)}
+}
+if(cap){
+metal(x-1,y-6,w+2,11);box(x+w*.12,y-17,w*.2,13,B,2);box(x+w*.68,y-17,w*.2,13,G,2);
+txt('−',x+w*.22,y-11,'#071624',11,'center',700);txt('+',x+w*.78,y-11,'#071624',11,'center',700);
+box(x+w*.42,y-5,w*.16,5,'#3e536b',2)
+}}
+function stack(x,y,w,h,n=16){
+let d=h/n;for(let i=0;i<n;i++){let yy=y+h-(i+1)*d;box(x,yy,w,d*.68,i%2?G:B,1);if(i<n-1)box(x-4,yy-2,w+8,2,Y,1);box(i%2?x+w:x-13,yy+1,13,3,i%2?S:O,1)}
+}
+function base(){
+let bg=g.createRadialGradient(400,194,15,400,188,450);
+bg.addColorStop(0,'#17344c');bg.addColorStop(1,'#06121f');g.fillStyle=bg;g.fillRect(0,0,800,410);g.lineCap='round';g.lineJoin='round';
+for(let x=0;x<800;x+=25)line(x,0,x,410,'#6084a31c');for(let y=0;y<410;y+=25)line(0,y,800,y,'#6084a31c');
+box(15,12,770,35,'#12273d',6);txt('STATION '+pad(index+1)+' / 20',30,30,'#7bc8f0',13,'left',600);
+txt(index<7?'ELECTRODE MANUFACTURING':index<13?'CELL ASSEMBLY':'CELL FINISHING',770,30,'#a1b9d3',13,'right',600)
+}
+function footer(s){box(15,373,770,27,'#122a3d',5);txt(s,400,387,'#a9c8df',14,'center',600)}
+function draw(){
+base();let t=p,a=p*Math.PI*10;
+switch(index){
+case 0:{
+if(transfer){drawHead(t);break}
+for(let k=0;k<2;k++){
+let x=205+k*390,col=k?B:G;
+label(k?'ANODE MIXER':'CATHODE MIXER',x,69,col);
+let names=k?['Graphite','CMC / SBR','DI Water']:['LFP','Carbon / PVDF','NMP'];
+for(let j=0;j<3;j++){
+let X=x-111+j*111;box(X-50,89,100,33,'#203951');txt(names[j],X,105,W,12);
+fill([[X-28,122],[X+28,122],[X+6,144],[X-6,144]],'#68859c');
+for(let m=0;m<9;m++){let f=(m/9+t*3)%1;if(t<.67)circ(X+Math.sin(m*9)*5,146+f*88,2.3,j===2?C:col)}
+}
+box(x-129,182,258,156,'#172c41',13);border(x-129,182,258,156,'#7f9bb5',13,4);
+let h=40+76*ease(t*1.6);
+box(x-122,331-h,244,h,k?'#285f95':'#26765f',8);
+for(let j=0;j<58;j++){
+let angle=j*2.39+a*(.6+.4*Math.sin(j*1.5)),rr=20+Math.abs(Math.sin(j*2.1+t*4))*88;
+circ(x+Math.cos(angle)*rr,330-h/2+Math.sin(angle)*h*.36,2.4,col)
+}
+metal(x-32,150,64,35);line(x,180,x,301,S,7);
+for(let j=0;j<2;j++){let yy=248+j*46;line(x-Math.cos(a+j)*88,yy-9,x+Math.cos(a+j)*88,yy+9,S,9)}
+txt(k?'Graphite slurry':'LFP slurry',x,354,col,15,'center',600)
+}
+footer('Separate tanks  •  Uniform dispersion  •  Controlled viscosity');break}
+case 1:{
+for(let k=0;k<2;k++){
+let y=152+k*147,col=k?B:G,foil=k?O:S;
+txt(k?'ANODE  /  COPPER FOIL':'CATHODE  /  ALUMINIUM FOIL',45,y-78,col,14,'left',700);
+roller(92,y,37,-a,foil);roller(706,y,37,a,col);
+line(92,y-36,706,y-36,foil,5);
+box(304,y-44,400,7,col,1);
+box(244,y-96,120,32,'#4b657e');fill([[244,y-64],[364,y-64],[319,y-47],[289,y-47]],'#829bb1');
+line(304,y-65,304,y-44,col,8);
+for(let j=0;j<8;j++)circ(322+((j*49+t*450)%360),y-41,2,'#e0f5ff');
+arrow(395,y+6,565,y+6,col);txt('Coated electrode',500,y+24,col,14);
+}
+footer('Slurry + metal foil → Coated electrode web');break}
+case 2:{
+roller(78,244,38,a,G);roller(722,244,38,a,G);
+box(146,84,508,215,'#1a2c3d',10);border(146,84,508,215,'#6c8299',10,3);
+for(let j=0;j<3;j++){
+let x=158+j*165;box(x,97,154,188,['#392a27','#493028','#3e3028'][j]);
+let glow=g.createLinearGradient(x,149,x,245);glow.addColorStop(0,'#ff8d3950');glow.addColorStop(1,'#ffad3310');box(x,145,154,137,glow);
+txt(['Preheat','Evaporation','Finish'][j],x+77,254,'#ffcb99',15);
+txt('ZONE '+(j+1),x+77,116,'#ffd4a0',14,'center',600);
+for(let m=0;m<6;m++){
+let X=x+15+m*24,f=(m*.17+t*2)%1;
+path([[X,143],[X+6,135],[X+12,143],[X+18,135]],O,3);
+circ(X+Math.sin(f*8)*4,205-f*49,3+f,C+'99')
+}
+}
+line(78,206,722,206,S,5);line(78,201,722,201,G,7);
+for(let j=0;j<18;j++){let x=90+(j*37+t*600)%618;circ(x,201,2,x<390?C:'#bbffe0')}
+arrow(400,88,400,57,C);txt('Solvent extraction',520,64,C,13);
+label('Wet electrode',90,315,C);label('Dry electrode',710,315,G);
+footer('Heat removes the solvent  •  Coating stays on the foil');break}
+case 3:{
+roller(400,128,68,a,S);roller(400,277,68,-a,S);
+fill([[40,187],[310,187],[400,198],[750,198],[750,207],[400,207],[310,218],[40,218]],'#269775');
+line(40,202,750,202,S,3);
+for(let i=0;i<45;i++){let x=45+(i*29+t*600)%700;circ(x,202+Math.sin(i*12)*lerp(12,3,cl((x-300)/100)),2.5,G)}
+arrow(305,79,305,153,Y);arrow(305,330,305,254,Y);
+label('Before pressing',142,151,W);label('After pressing',641,161,W);
+txt('Thicker • More pores',145,244,M,14);txt('Thinner • Denser',641,236,G,14);
+footer('Roller pressure controls thickness, density and porosity');break}
+case 4:{
+txt('TOP VIEW',400,67,M,13);box(53,105,300,210,'#267c65',2);box(53,105,300,9,G,1);
+for(let j=0;j<4;j++){
+let y=105+j*52.5,Y2=88+j*66;
+fill([[350,y],[695,Y2],[695,Y2+47],[350,y+51]],j%2?'#277f69':'#31977a');
+for(let k=0;k<6;k++){
+let f=(k/6+t*2)%1;line(350+340*f,lerp(y+10,Y2+10,f),355+340*f,lerp(y+10,Y2+10,f),'#9ee9c5',2)}
+roller(711,Y2+22,22,a,G);
+}
+for(let j=1;j<4;j++){let y=105+j*52.5;roller(350,y,22,a,S);line(350,y,674,88+j*66-10,'#8cdec4',1,[5,5])}
+arrow(97,214,270,214,W);label('Wide roll',175,343,W);label('4 narrow rolls',659,353,G);
+footer('Illustrative four-way slitting  •  Clean edges are essential');break}
+case 5:{
+box(113,81,485,250,'#192f43',15);border(113,81,485,250,'#67839e',15,5);
+for(let j=0;j<3;j++){roller(215+j*139,238,56,0,j%2?B:G);box(157+j*139,293,116,8,'#496984')}
+for(let i=0;i<40;i++){let f=(i*.089+t*1.7)%1;if(i/40<1-t*.95)circ(145+(i*97)%410,238-f*124,2.8,C)}
+path([[354,81],[354,61],[675,61],[675,155]],S,8);box(622,151,108,87,'#385575');roller(676,196,30,a,S);
+txt('Vacuum pump',676,260,W,14);for(let j=0;j<3;j++)arrow(245+j*100,154,245+j*100,107,C);
+txt('60–150 °C',180,106,Y,16);txt('8–48 h / batch',504,106,W,15);txt('Residual moisture',354,350,C,15);footer('Vacuum + controlled heat → Reduced moisture');break}
+case 6:{
+belt(284,t);txt('Sheet take-off belt   •   Speed in m/min',400,353,C,14);box(40,146,274,132,'#287d67',1);box(40,136,274,15,S,1);
+for(let j=0;j<3;j++){
+let x=338+j*139;
+box(x,164,115,110,G,2);box(x+13,138,27,27,S,1);border(x,164,115,110,'#aaf1d2',2);
+txt('TAB',x+26,119,S,12);line(x+26,126,x+26,137,M)
+}
+let x=315+Math.floor(t*4)%4*138,y=138+(t*4%1)*140;
+box(x-27,73,54,47,'#617e98');line(x,120,x,y,R,2);spark(x,y,t);
+txt('Continuous foil',160,112,G,15);footer('Cut electrode shape  •  Leave an uncoated tab for welding');break}
+case 7:{
+if(winding){
+let cx=544,cy=211,turns=.3+t*4.3,end=turns*6.283;
+circ(cx,cy,19,'#526e87');
+for(let i=0;i<4;i++){
+let col=[B,Y,G,Y][i],u=323-i*68,rad=23+i*6+turns*23;
+roller(81,u,23,a,col);txt(['Anode','Separator 1','Cathode','Separator 2'][i],80,u-33,col,13);
+g.beginPath();g.moveTo(104,u);g.bezierCurveTo(251,u,266,cy-rad,366,cy-rad);g.lineTo(cx,cy-rad);g.strokeStyle=col;g.lineWidth=i%2?3.5:5.5;g.stroke();
+g.beginPath();for(let j=0;j<=700;j++){let b=end*j/700,z=b-end-Math.PI/2,r=23+i*6+23*b/6.283;let x=cx+r*Math.cos(z),y=cy+r*Math.sin(z);j?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()
+}
+footer('4 continuous strips → 1 jelly roll  •  Two separator webs');
+}else{
+let q=t*39,n=Math.floor(q),f=ease(q-n),count=Math.ceil(n/2),sep=Math.floor(n/2),y0=337,d=12;
+box(164,347,472,13,'#4c657d');
+for(let j=0;j<count;j++){let y=y0-j*d;box(231,y-4,338,8,j%2?G:B,1);box(j%2?569:210,y-2,21,4,j%2?S:O,1)}
+let drawn=sep+(n%2&&n<39?f:0),xx=214,yy=y0-6;
+g.beginPath();for(let j=0;j<Math.ceil(drawn);j++){
+let y=y0-6-j*d,start=j%2?586:214,dir=j%2?-1:1;
+if(j===0)g.moveTo(start,y);else g.bezierCurveTo(start-dir*12,y+12,start-dir*12,y,start,y);
+xx=start+dir*372*cl(drawn-j);yy=y;g.lineTo(xx,yy)
+}g.strokeStyle=Y;g.lineWidth=3;g.stroke();
+if(n<39&&n%2===0){let j=n/2,y=lerp(75,y0-j*d,f);box(231,y-4,338,8,j%2?G:B,1);for(let x of [293,507]){line(x,54,x,y-10,S,5);box(x-14,y-11,28,7,S)}}
+roller(691,108,29,a,Y);txt('1 separator roll',690,151,Y,13);
+if(drawn>0&&n<39)line(xx,yy,670,129,Y,1.5,[4,5]);
+txt('ANODE',91,122,B,14);txt(Math.ceil(count/2)+' / 10',91,148,B,23,'center',700);
+txt('CATHODE',91,197,G,14);txt(Math.floor(count/2)+' / 10',91,223,G,23,'center',700);
+txt('SEPARATOR',91,273,Y,14);txt(sep+' / 19',91,300,Y,23,'center',700);
+footer('10 Anodes + 10 Cathodes → 19 internal separator layers');
+}break}
+case 8:{
+stack(256,123,288,220,20);
+for(let i=0;i<20;i++){
+let x=i%2?557:243,X=i%2?621:179,y=343-(i+1)*11+2,yy=lerp(y,220+(Math.floor(i/2)-4.5)*3,ease(t*2));
+path([[x,y],[lerp(x,X,.5),y],[X,yy]],i%2?S:O,2.8)
+}
+for(let k=0;k<2;k++){let x=k?621:179;box(x-29,72,58,25,k?G:B);txt(k?'+':'−',x,85,D,20,'center',700);metal(x-8,96,16,142*ease((t-.35)*2));if(t>.4&&t<.88)spark(x,96+142*ease((t-.35)*2),t)}
+txt('Negative tabs',106,323,B,14);txt('Positive tabs',694,323,G,14);
+txt('3.2 V nominal',400,83,W,20,'center',700);footer('All anode tabs together  •  All cathode tabs together');break}
+case 9:{
+let y=63+132*ease(t);
+box(241,172,318,179,'#172f45',8);border(241,172,318,179,'#809bb4',8,5);
+stack(279,y,242,131,16);border(268,y-8,264,147,'#dbe9f5',4,2);
+for(let x of [320,480]){line(x,54,x,y-8,S,8);box(x-17,y-13,34,10,'#7e9ab2')}
+metal(238,173,17,181);metal(545,173,17,181);metal(238,339,324,17);
+arrow(200,111,200,248,G);arrow(600,111,600,248,G);
+txt('Insulation film',135,287,W,14);line(183,287,268,y+85,M);
+txt('Aluminium can',670,309,S,14);line(608,309,561,302,S);
+footer('Insulated electrode stack → Prismatic aluminium casing');break}
+case 10:{
+cell(241,173,318,172,false,true);
+let top=lerp(115,171,ease(t*3));metal(237,top-7,326,14);box(278,top-24,53,18,B);box(469,top-24,53,18,G);circ(400,top,7,D);
+let x=241+318*cl((t-.33)/.67);
+if(t>.3){box(x-23,65,46,45,'#64839e');line(x,110,x,172,R,2);line(241,172,x,172,'#fce9b3',3);for(let u=245;u<x;u+=6)line(u,170,u-2,175,'#927862',1);if(t<.99)spark(x,172,t)}
+txt('Filling port',400,213,W,14);line(400,201,400,179,W);
+txt('Laser seam',662,144,Y,15);arrow(620,153,557,172,Y);
+footer('Top cover welded  •  Filling port remains accessible');break}
+case 11:{
+cell(248,171,304,179,true,true,.91*ease(t));box(363,65,74,63,'#254e68');box(369,71,62,49*(1-t),C,2);metal(389,125,22,45);
+for(let i=0;i<13;i++){let f=(i/13+t*4)%1;if(t<.98)circ(400+Math.sin(i)*3,172+f*153,3,C)}
+box(39,175,175,88,'#0b2031');txt('Fill pressure',126,198,M,15);txt('≈150 mbar',126,230,C,21);txt('Electrolyte',528,85,C,16);arrow(475,94,438,94,C);
+txt('Metered filling',661,225,W,15);txt(Math.round(t*100)+'%',661,257,C,29,'center',700);
+footer('Controlled filling through the designated port');break}
+case 12:{
+box(103,109,594,195,'#142b40',9);border(103,109,594,195,S,9,3);
+for(let i=0;i<16;i++){let y=122+i*11;box(116,y,568,7,i%2?'#266b5b':'#245584',1);line(115,y-2,685,y-2,Y,1.5)}
+for(let i=0;i<380;i++){let x=119+(i*79)%560,y=117+(i*43)%179;let arrival=Math.abs(x-400)/560+((i*19)%100)/210;if(t>arrival)circ(x,y,2.7,C)}
+for(let j=0;j<6;j++)arrow(250+j*60,76,250+j*60,110,C);
+txt('Heated soak   /   30–50 °C',400,62,Y,15);txt('Electrolyte penetration into pores',400,337,C,16);footer('Wetting time allows electrolyte to reach internal surfaces');break}
+case 13:{
+box(106,121,141,205,'#174973',7);box(554,121,141,205,'#16533f',7);
+for(let i=0;i<32;i++){circ(124+i%4*34,137+Math.floor(i/4)*25,9,'#3976aa');circ(571+i%4*34,137+Math.floor(i/4)*25,9,'#2a8968')}
+box(388,112,24,224,'#a88a40',5);
+for(let i=0;i<15;i++)circ(400,123+i*14,4,'#091523');
+box(244,121,3+11*ease(t*2),205,'#c9a8ff',2);
+for(let i=0;i<16;i++){let f=(t*2+i*.141)%1,x=550-288*f,y=136+(i*37)%178;circ(x,y,9,C);txt('+',x,y,D,12,'center',700)}
+for(let i=0;i<9;i++){let f=(t*1.7+i*.13)%1;circ(269+i*10,122-f*54,3+f*3,'#b3e9f380')}
+path([[170,119],[170,81],[352,81]],S,3);path([[448,81],[625,81],[625,119]],S,3);box(352,62,96,38,'#2e4761');txt('CHARGER',400,81,W,13);
+for(let i=0;i<4;i++){let f=(t*2+i/4)%1;circ(345-f*170,81,5,Y);circ(622-f*170,81,5,Y)}
+txt('Anode −',176,348,B,16);txt('Cathode +',624,348,G,16);txt('Separator',400,351,Y,14);
+txt('SEI',281,297,'#dcbfff',15);arrow(282,284,255,260,'#dcbfff');
+footer('Charging  •  Li⁺ moves from cathode to anode  •  SEI develops');break}
+case 14:{
+cell(255,169,290,180,true,true,.65);
+path([[400,166],[400,89],[618,89],[618,147]],S,12);
+path([[400,166],[400,89],[618,89],[618,147]],'#183249',7);
+box(563,149,110,102,'#355675');roller(618,200,35,a,S);label('Vacuum pump',618,274,W);
+for(let i=0;i<35;i++){let f=(t*1.6+i*.17)%1;if(i/35<1-t){let x=285+(i*67)%222;circ(lerp(x,400,f),285-f*119,3+f*3,'#c2effb')}}
+for(let i=0;i<10;i++){let f=(i/10+t*2)%1;if(t<.96)circ(400+f*215,89,3,C)}
+txt('Gas extraction',123,179,C,15);arrow(183,181,257,200,C);
+txt('Dew point',123,230,M,14);txt('−60 to −40 °C',123,252,Y,17);footer('Prismatic cell shown  •  Gas evacuation route is design-dependent');break}
+case 15:{
+cell(252,175,296,171,true,false);circ(400,175,10,'#142333');
+let y=lerp(83,172,ease(t*2));metal(387,y-7,26,12);
+if(t<.5){txt('Sealing pin',509,91,S,16);arrow(452,94,415,y,S)}
+else{box(372,62,56,46,'#7390aa');let x=400+Math.cos(a)*12;line(400,108,x,171,R,2);if(t<.94)spark(x,171,t);else{circ(400,172,10,S);txt('SEALED ✓',400,132,G,17,'center',700)}}
+txt('Permanent seal',664,211,G,15);arrow(606,208,417,174,G);footer('Seal the fill opening  •  Verify leak integrity');break}
+case 16:{
+box(38,80,338,264,'#162b40',9);border(38,80,338,264,'#506b85',9,2);
+for(let j=0;j<2;j++){for(let k=0;k<4;k++)cell(57+k*79,114+j*117,64,89);box(45,205+j*117,324,7,'#668098')}
+txt('WARM AGING  /  30–50 °C',205,66,Y,14);
+let x=441,y=302;line(x,105,x,y,M,2);line(x,y,749,y,M,2);
+for(let j=0;j<4;j++)line(x,126+j*43,749,126+j*43,'#263f56',1,[4,5]);
+for(let j=0;j<3;j++){
+let points=[];for(let i=0;i<=100*t;i++){let f=i/100;points.push([x+300*f,125+(j===2?144:16+j*13)*f+2*Math.sin(f*6)])}
+path(points,[G,B,R][j],3);let q=points.at(-1);if(q)circ(...q,4,[G,B,R][j])
+}
+txt('OCV (mV) • relative trend',592,77,W,16);txt('Time (days) →',597,324,M,13);txt('Abnormal drop → Hold',596,350,R,14);
+footer('Illustrative OCV trends  •  Compare cells under matched conditions');break}
+case 17:{
+cell(80,142,180,191);path([[118,125],[118,82],[362,82],[362,147]],B,4);path([[221,125],[221,105],[320,105],[320,173]],G,4);
+box(317,142,420,196,'#172d43',10);border(317,142,420,196,'#49647e',10,2);
+txt('CONSTANT CURRENT · EXAMPLE',527,169,M,14,'center',700);
+txt((314*t).toFixed(1)+' Ah',527,217,G,38,'center',700);
+box(352,256,350,12,'#29455c');box(352,256,350*t,12,G);
+txt('157 A × '+(2*t).toFixed(2)+' h',527,299,W,19);
+txt('Illustrative discharge at 0.5 C',540,103,C,15);
+footer('157 A × 2 hours = 314 Ah  •  Nominal energy = 1.0048 kWh');break}
+case 18:{
+cell(94,122,189,217);box(64,79,250,17,'#5c7791');line(140,94,140,108,B,5);line(238,94,238,108,G,5);
+let y=125+t*210;box(83,y,211,5,'#61f5d4');box(83,y-14,211,14,'#61f5d422');
+let checks=['OCV verification','Internal resistance','Insulation test','Leakage record','Dimensions & weight','QR / MES traceability'];
+for(let i=0;i<6;i++){let yy=84+i*45,ok=t>=(i+1)/6-.015;box(369,yy,367,37,'#152c41');txt(checks[i],385,yy+19,W,15,'left');txt(ok?'✓ PASS':'WAIT',718,yy+19,ok?G:M,13,'right',700)}
+footer('Illustrative passing cell  •  Release only after all required checks');break}
+case 19:{
+belt(319,ease(t*1.6));let x=82+330*ease(t*1.6);
+cell(x,169,122,144);
+if(t>.2){box(x+9,144,35,16,'#435977');box(x+78,144,35,16,'#435977')}
+let z=ease((t-.45)*2);
+box(385,312-150*z,176,150*z,'#a77542',3);
+if(z>.15){line(473,312-150*z,473,312,'#d4a16a',8);box(404,322-140*z,138,50*z,'#f1e9d5',2);if(z>.8){txt('LFP • 314 Ah',473,212,'#3a3025',14,'center',700);txt('CELL 001',473,230,'#3a3025',12)}}
+if(t>.75){box(379,148,188,16,'#c9965b');txt('PACKED ✓',473,118,G,18,'center',700)}
+txt('Terminal protection',163,94,W,15);txt('Protective packaging',471,69,W,15);arrow(567,236,696,236,G);txt('DISPATCH',687,210,G,15,'center',700);
+footer('Approved cells → Protective packing → Authorized shipment');break}
+}
+timeline();$('seek').value=Math.round(p*1000);$('percent').textContent=Math.round(p*100)+'% of animation';
+$('overall').style.width=((index+p)/20*100)+'%';
+}
+const guide='https://www.vdma.eu/documents/34570/35405938/Production_Process_of_a_Lithium-Ion_Battery_Cell_2026.pdf/72b475da-b7c6-3b59-1405-236ef0e9efeb?filename=Production_Process_of_a_Lithium-Ion_Battery_Cell_2026.pdf#page=';
+const sheet='https://cdn-files.myshopline.com/file/store/1665806659085/EVE-314-MB31-cell-specification.pdf#page=8';
+const pilot='https://juser.fz-juelich.de/record/1025927/files/wevj-14-00281.pdf#page=3';
+const weld='https://www.hanslaserus.com/fiber-laser-welding-for-power-battery/';
+const refs=`6|Slurry temperature=20–40 °C|Mixing time=20 min–6 h|Atmosphere=Vacuum / inert|Drive speed (rpm) • torque (N·m) • viscosity (mPa·s at specified s⁻¹ and °C) • solids (wt%) • fineness (µm)|Slurry ka temperature probe se check karo. Jacket inlet aur paste ka temperature alag hote hain.|Dose powders|Disperse solids|Check uniformity
+7|Coating room=22 ± 2 °C|Coating width=≤1,500 mm|Dryer web speed=35–80 m/min|Die temperature (°C) • wet thickness (µm) • dry loading (mg/cm²) • pump flow (mL/min) • tension (N)|Die gap aur wet film thickness alag measurements hain. Cross-web loading bhi check karo.|Feed foil|Apply slurry|Inspect edges
+7|Dryer zones=50–160 °C|Web speed=35–80 m/min|Path length=≤100 m|Web temperature (°C) • air speed (m/s) • residence (s) • residual solvent (ppm) • exhaust (% LEL)|Oven air aur foil ka actual temperature alag hai. Residence time in seconds = 60 × path in metres ÷ speed in m/min.|Heat wet web|Extract vapour|Inspect dry film
+10|Optional roll heat=≈50–250 °C|Line load=≤2,500 N/mm|Web speed=60–100 m/min|Gap (µm) • thickness (µm) • porosity (%) • density (g/cm³) • adhesion (N/m)|Ye broad equipment range hai. Roller load per millimetre aur hydraulic pressure alag hain.|Feed web|Compress coating|Measure thickness
+10|Slitting room=22 ± 2 °C|Mechanical cut=80–150 m/min|Width tolerance=±150 to ±250 µm|Burr height (µm) • strip width (mm) • blade gap (µm) • rewind tension (N)|Cut edge par burr separator damage kar sakta hai. Width aur burr ko separately inspect karo.|Unwind|Slit edges|Rewind strips
+11|Vacuum oven=60–150 °C|Batch duration=8–48 h|Pressure (mbar)=0.07 < p < 1,000|Coil core (°C) • residual water (ppm by mass) • pressure rise (mbar/min) • purge flow (L/min)|Oven cycle complete hone ke baad moisture test se release decide karo. Range ke endpoints ek recipe nahi hain.|Heat coils|Extract moisture|Verify dryness
+12|Cutting room=22 ± 2 °C|Punching only=0.2 s/sheet|Cut tolerance=≈±200 µm|Laser power (W) • speed (mm/s) • tab position (mm) • burr (µm) • particle count per sheet|Animation laser cutting dikhata hai. Punching ki speed mechanical die ke liye hai.|Locate edge|Cut tab|Inspect profile
+13|Assembly room=22 ± 2 °C|Z-fold cycle=<1 s/sheet|Stack alignment=<200–300 µm*|Overhang (mm) • separator tension (N) • layer count (sheets) • stack thickness (mm)|*Published accuracy thresholds vary by machine. Separator ko adjacent electrodes ke beech continuous rakho. Layer count illustrative hai.|Place electrode|Fold separator|Check alignment
+17|Assembly room=22 ± 2 °C|Joint method=Ultrasonic / laser|Joint temperature=Design-specific|Frequency (kHz) • amplitude (µm) • force (N) • energy (J) • time (ms) • resistance (µΩ) • pull force (N)|Cu aur Al tab stacks ke weld schedules separately qualify karo. Room temperature weld ka target nahi hai.|Align tabs|Join leads|Verify bond
+17|Assembly room=22 ± 2 °C|Insulation=Film / insert|Fit=Drawing-specific|Insertion force (N) • travel (mm) • speed (mm/s) • clearance (mm) • insulation resistance (MΩ at stated V)|Force versus travel se snag detect karo. Film ko can edge se damage nahi hona chahiye.|Wrap stack|Insert into can|Check seating
+17|Assembly room=22 ± 2 °C|Seam=Laser|Fill port=Open|Laser power (W) • travel (mm/s) • focal offset (mm) • penetration (µm) • shield gas (L/min) • leak rate (mbar·L/s)|Corners par speed aur heat input verify karo. Cap weld ke baad filling port accessible rehta hai.|Locate lid|Trace perimeter|Check seam
+18|Filling room=22 ± 2 °C|Working pressure=≈150 mbar|Dose check=Gravimetric|Electrolyte temperature (°C) • dose (g/cell) • flow (g/s) • hold (s) • cycles (count) • water (ppm)|Filled mass minus empty mass se dose check hoti hai. Pressure ka reference supplier se confirm karo. Percentage animation progress hai.|Evacuate|Meter liquid|Weigh & close
+19|Heated soak=30–50 °C|Area range=20–50 °C|Hold time=Cell-specific|Cell surface (°C) • hold (h) • temperature spread (K) • wetting coverage (%)|Chamber air aur cell surface separately record karo. Electrolyte ko pore network mein spread hone ka time chahiye.|Condition cell|Wet pores|Verify coverage
+20|Formation area=20–50 °C|First charge=≈0.1–0.5 C|Process time=Up to 15 h|Cell surface limit (°C) • cutoff (V) • current (A) • rest (min) • compression (kPa) • efficiency (%)|314 Ah × 0.1–0.5 C = 31.4–157 A equivalent. Actual profile cell maker validate karta hai. Area range cell cutoff nahi hai.|Connect cycler|Build SEI|Review cycle
+21|Degassing room=22 ± 2 °C|Dry-room dew point=−60 to −40 °C|Extraction=Vacuum|Chamber pressure (mbar absolute) • hold (s) • gas volume (mL) • mass loss (g) • refill (g)|Temporary stopper remove karke gas extract karte hain. Filling pressure ko degassing setpoint mat samjho.|Open port|Extract gas|Check mass
+21|Prior room only=22 ± 2 °C|Sealing zone=To qualify|Closure=Pin / laser|Pin diameter (mm) • pulse energy (J) • width (ms) • seam depth (µm) • leak rate (mbar·L/s)|22 ± 2 °C degassing room ka reference hai. Final seal ke liye local environment aur weld procedure separately approve karo.|Position pin|Weld closure|Leak check
+22|Warm aging=≈30–50 °C|Room aging=≈20–25 °C|Total duration=Up to 3 weeks|Open-circuit voltage (V) • change (mV/day) • elapsed time (h) • cell temperature (°C) • SOC (%)|OCV readings same temperature aur comparable rest par compare karo. Unusual drop ko investigate karo.|Rest cells|Repeat OCV|Flag drift
+23|MB31 test air=25 ± 2 °C|MB31 power=502.4 W|MB31 window=2.5–3.65 V|Capacity (Ah) • energy (Wh) • current (A) • time (h) • DC resistance (mΩ) • bin limits (Ah)|Screen par 157 A × 2 h constant-current maths hai. MB31 reference constant power use karta hai, jisme current change hota hai.|Connect load|Integrate current|Assign grade
+23|EOL room=22 ± 2 °C|MB31 AC test=1 kHz|MB31 initial ACIR=0.18 ± 0.05 mΩ|OCV (V) • insulation (MΩ at stated V) • mass (g) • size (mm) • leak (mbar·L/s) • serial ID|ACIR fresh MB31 cell ke delivery SOC par hai. AC aur DC resistance tests interchangeable nahi hain.|Read serial|Run inspections|Review records
+23|MB31 storage · 1 y=0–35 °C|MB31 storage · 1 mo=−20 to 45 °C|Packing air=Site-specific|Shipment SOC (%) • pack mass (kg) • dimensions (mm) • quantity (cells/carton) • route documentation|Storage ranges delivery SOC par hain. Shipment ke liye transport mode, packaging aur applicable limits independently verify karo.|Protect terminals|Identify carton|Authorize release
+`.trim().split('\n').map(r=>r.split('|'));
+const sourceMap={...{"l3":"https://www.tmaxcn.com/double-sides-slot-die-coating-machine_p2425.html","v0":"https://www.tmaxcn.com/roll-to-roll-pressure-controlled-hydraulic-rolling-press-machine_p1033.html","v1":"https://www.tmaxcn.com/lithium-battery-electrode-slitting-machine-for-cylindrical-and-pouch-battery-making_p869.html","v2":"https://www.tmaxcn.com/lithium-battery-three-layer-vacuum-drying-oven_p810.html","cut":"https://www.tmaxcn.com/high-speed-rotary-die-cutting-machine-with-ccd-tester-for-prismatic-cell-production_p2643.html","l2":"https://www.tmaxcn.com/double-station-high-speed-stacking-machine-for-prismatic-cell-making_p2415.html","v3":"https://www.tmaxcn.com/laser-welding-machine-for-prismatic-cell-manufacturing_p2420.html","cap":"https://www.tmaxcn.com/fully-auto-prismatic-ev-battery-cap-welding-leak-test-machine_p1182.html","v5":"https://www.tmaxcn.com/rotary-semi-automatic-prismatic-cell-electrolyte-filling-machine_p3525.html","v6":"https://www.tmaxcn.com/5v-30a-60a-80a-120a-200a-300a-prismatic-cell-automatic-negative-pressure-formation-and-grading-machine_p2628.html","case":"https://www.tmaxcn.com/prismatic-cell-automatic-sealing-nails-removing-machine-and-glue-nails-insertion-machine_p2625.html","v7":"https://www.tmaxcn.com/ocv-sorting-and-testing-machine-for-prismatic-battery-production_p2423.html","belt":"https://www.mk-group.com/en/products/conveyor-technology/belt-conveyors/guf-p-2000.html","tr":"https://www.boschrexroth.com/en/us//c/transfer-system-ts-2plus/","n2":"https://www.lyondellbasell.com/4aa0be/globalassets/documents/chemicals-technical-literature/lyondellbasell-chemicals-technicalliterature-nmp-electronic-grade-2309.pdf#page=1","el":"https://www.merckmillipore.com/IN/en/product/aldrich/930164","nmp":"https://19january2021snapshot.epa.gov/sites/static/files/2020-12/documents/5._nmp_sr_supplemental_file_data_quality_evaluation_of_environmental_release_and_occupational_exposure_data.pdf#page=60"},mix:document.querySelector('#spec a').href,pilot,sheet,weld};
+const recordSet=`Closed slurry line|LFP, conductive carbon and PVDF in NMP on the positive side. Graphite, CMC and SBR in deionized water on the negative side. Separate tanks and contact parts.|Weigh hopper → mixer → holding vessel → filter and magnetic trap → coater. Specify hose bore (mm), pump flow (L/min), discharge pressure (bar) and hold-up (L).|Load cells, disperser, vacuum lid, shaft seals, jacket and dust collection. Record usable volume (L), batch mass (kg), fill fraction (%) and tip speed (m/s).|Cooling flow and return temperature, vacuum curve, seal compatibility, powder containment and solvent extraction. Check vacuum and lid permissives.|Batch ID, addition order, mixing curve, density (g/mL), solids and viscosity test method. Check retained filter debris before release.|TMAX JBT100 transfer vessel · 45–100 L, 1.1 kW, 42 rpm. Customer vacuum supply 8 L/s. See full equipment sheet below.|mix
+Moving foil web|Aluminium carries LFP slurry. Copper carries graphite slurry. Both wet coatings still contain their respective solvents.|Unwinder → edge guide → backing roll and slot die → dryer. Match pump flow to stripe width, wet thickness and actual web speed.|Day tank, deaerator, metering pump, filter, die shims and coating gauge. Specify lip straightness (µm), die pressure (bar), stripe count and edge margin (mm).|Pump drive, die temperature control, exhaust and spill containment. Track filter differential pressure (kPa) and low-flow alarms.|Record foil coil, slurry batch, side A/B, coating weight, gaps, streaks, pinholes and uncoated tab margin.|TMAX double-side example · 300–720 mm foil, 200–680 mm coating, 750 mm roll face, roll ≤500 mm diameter and ≤500 kg. Verify foil designation with supplier.|l3
+Dryer web path|Cathode NMP evaporates into exhaust for capture. Water leaves the anode coating. Keep recovered solvent segregated until requalified.|Guided web through oven → cooling rolls → rewind. Specify unsupported span (mm), nozzle clearance (mm), line speed and tension at each zone.|Heater, fans, air nozzles, exhaust duct, condenser and collection tank. Size evaporation (kg/h), exhaust (m³/h), heat duty (kW) and recovery (%).|Validate ventilation, vapour monitoring, heater interlocks, recovery cooling and condensate storage against the actual solvent load.|Map air and web temperatures by zone. Compare inlet solvent, recovered mass, residual solvent and exhaust losses. Check cracking and adhesion.|Separate aqueous pilot example · 2.1 m at 1.8 m/min gives 70 s residence. NMP line recovery requires an independent mass balance.|pilot
+Roll press web|Dried coated foil. No new solvent addition. Check residual solvent and prevent roller oil contamination.|Unwind → clean web → heated or ambient nip → thickness gauge → rewind. Match roll surface speed with web speed.|Precision rolls, hydraulic gap control, bearings and thickness scanner. Record roll diameter, face and crown (mm), runout (µm), hardness and nip force (kN).|Heating or cooling, hydraulic unit, guarded nip, drive overload and web-break detection.|Map thickness across width, calculate coating density without collector foil, check porosity, adhesion and roll marks.|TMAX YY-300 pilot example · Ø200 mm 9Cr3Mo rolls, tension-controlled feed and rewind. Approx. 1,500 × 600 × 1,500 mm machine.|v0
+Slitter web|Pressed electrode coil. No solvent feed. Segregate copper and aluminium trim and collect coating dust.|Mother coil → guide → paired knives → daughter rolls. Specify lane count, edge trim (mm), core diameter (mm) and tension per rewind (N).|Knife shafts, spacers, trim suction and web cleaner. Define overlap, lateral clearance, shaft runout (µm) and regrind interval (m).|Extraction flow (m³/h), static control, blade guards, jam detection and winding torque (N·m).|Record coil-to-lane mapping. Inspect width, burr on both faces, edge shedding and telescoping.|TMAX small slitter example for cylindrical/pouch electrodes · 50–400 µm material, Ø85 mm cutters. Verify prismatic web width separately.|v1
+Coil cart and oven rack|Slit coils carry residual moisture and solvent. No fresh process solvent. Specify purge gas purity (%) and moisture (ppm).|Coil cradle → sealed oven → dry-room airlock. Specify loaded tray mass (kg), rack spacing (mm), coil OD (mm) and maximum exposed time (min).|Chamber, vacuum manifold, trap, pressure gauge and temperature probes. Define pump-down time (min), leak rate and usable chamber volume (L).|Vacuum pump capacity (m³/h), nitrogen flow, heater load, exhaust treatment and door pressure interlock.|Log core temperature, pressure and cycles. Verify water by a validated Karl Fischer method and transfer without moisture pickup.|TMAX three-layer oven example · each chamber H300 × W800 × D600 mm, 3 × 4.5 kW, 380 V three-phase 50 Hz, listed vacuum ≤100 Pa. Check coil fit.|v2
+Sheet take-off belt|Dry electrode with exposed foil tab. No intentional liquid feed. Remove cutting dust without contaminating the active surface.|Indexed web → cutting tool → supported sheet take-off → magazine. Specify vacuum belt hole pattern (mm), suction (kPa), index pitch (mm) and sheet spacing (mm).|Laser with scan head or matched punch and die. Specify registration (µm), cutting width (µm), tooling life (strokes) and camera resolution (µm/pixel).|Laser enclosure or press guards, extraction, scrap collection, missing-sheet and double-feed detection.|Inspect tab outline, burr, loose particles and heat damage. Link sheet lots to source coil and tool life.|TMAX rotary die example · >250 sheets/min at 100–160 mm electrode width, 30 kW, 380 V three-phase 50 Hz. Separate from the laser illustration.|cut
+Sheet handling and separator web|Dry anode, cathode and porous separator. Confirm thickness (µm), porosity (%), shrinkage at specified °C and puncture strength (N). No liquid during stacking.|Sheet magazines → vacuum pick heads → alignment table → stack fixture. Winding uses tensioned continuous electrode and separator rolls instead.|Vision alignment, separator unwind, folding carriage and clamps. Define pick vacuum (kPa), sheet dimensions (mm), overlap and alignment error (mm).|Clean dry air, vacuum, static control, edge tracking and missing-layer detection. Check separator tension independently.|Retain layer count, polarity order, stack height and edge images. Check exposed edges and separator folds.|TMAX double-station stacker · 0.5–0.8 s/sheet depending on size, ±0.2 mm adjacent electrodes, ±0.3 mm overall. Stacking only.|l2
+Clamped stack fixture|Positive aluminium tabs and negative copper tabs join compatible leads. No process solvent. Specify material grade, plating and foil count.|Stack carrier → locate tabs → clamp → weld → supported transfer. Protect tabs against bending. Record locator repeatability (mm).|Ultrasonic horn and anvil or qualified laser head. Define weld area (mm²), overlap (mm), tool pattern, energy and stack thickness (mm).|Clamp air pressure, cooling, particle extraction and guarded weld enable. Monitor horn wear or optical contamination.|Capture waveform and tool ID. Check pull force, joint resistance, foil tearing, spatter and polarity isolation.|TMAX YK-HJ-2103 · prismatic flexible lead to cover laser example, one laser, weld head and cooler. Obtain separate ultrasonic settings for foil tabs.|v3
+Can insertion fixture|Wrapped stack, insulation film, end protection, cover and aluminium can. Check film thickness (µm), dielectric strength (kV/mm) and can internal dimensions.|Pick and place → orientation nest → guided servo insertion. Specify gripper force (N), stroke (mm), tray pitch and datum repeatability (mm).|Wrap tooling, guide funnel, servo axis, load cell and height probe. Specify wall thickness (mm), corner radius (mm) and stack-to-can clearance (mm).|Servo power, gripper vacuum, dry-room compatibility and force/travel abort limits.|Save force curve and cover seating height. Check insulation damage, folded tabs, contamination and isolation.|MB31 finished cell only · length 173.7 ±0.5 mm, height without terminals 204.6 ±0.5 mm. Obtain the internal can drawing before tooling design.|sheet
+Indexed weld nest|Aluminium lid and can. Keep joint clean and dry. Specify alloy, thickness, joint gap (µm) and any approved shielding gas.|Pallet stop → precision fixture → seam path → leak-test nest. Define clamp force (N), corner path radius (mm) and indexing time (s).|Laser, seam tracker, optics, fume hood and leak tester. Confirm beam diameter (µm), focus (mm), corner speed and penetration.|Chiller, extraction, guarded laser cell, air and leak-test utilities. Request beam power and total installed load separately.|Check porosity, seam continuity, distortion and leak test with fill port isolated. Store seam image and housing serial.|TMAX A-024 · 2 kW laser, 15 kW max system, 120 mm/s nominal, ≥0.6 MPa air at 50 L/min. Listed width 18–60 and height 80–200. Verify units and fit before use.|cap
+Metered liquid and cell nest|Battery electrolyte contains dissolved lithium salt, organic carbonates and possibly additives. This liquid stays in the cell. Verify supplier water, acidity and conductivity certificate.|Closed reservoir → metering pump → sealed nozzle. Cell travels from tare scale to fill nest to gross scale. Specify compatible line material and dead volume (mL).|Piston pump, nozzle seals, vacuum valves and precision balance. Define stroke mass (g), scale resolution (g), split fills, pressure cycles and dose tolerance (%).|Dry environment, filtered gas, vacuum and contained exhaust. Verify seal compatibility, spill control and source pressure basis.|Record electrolyte lot, tare, gross, net mass, fill count and temporary closure. Check nozzle drips and seal condition.|TMAX rotary example · ≈50 g/stroke, ≤200 g per fill, ±1% stated accuracy, ≤3 kW, 220 V 50 Hz, dew point ≤−40 °C. These are machine figures, not the cell dose.|v5
+Wetting trays|Electrolyte redistributes through separator and porous coatings. No extra solvent addition. Confirm temporary closure integrity.|Filled cells → upright nests → soak racks → formation buffer. Specify cells/tray, orientation, tray clearance and loaded mass (kg).|Climate chamber, recirculation fans, rack probes and timer. Define occupied positions, warm-up time (min) and loaded uniformity (K).|Heating and ventilation duty, temperature logging, leak monitoring and segregation of suspect trays.|Hold-time tracking by serial number, loaded chamber mapping and validated wetting indicator. Verify mass stability.|PEM / VDMA heated soaking example · 30–50 °C chamber air. Size rack inventory from actual dwell and throughput.|guide
+Formation trays|Electrolyte participates in interphase formation. No routine solvent addition. Account for gas evolution and any designated vent connection.|Tray loader → indexed channels → probe contact → unload. Specify terminal spacing (mm), contact force (N), tray ID and channel count.|Bidirectional cycler, contacts, probes, temperature sensors and gas handling. Specify voltage/current accuracy, sampling (Hz), range and energy feedback (%).|AC supply and regeneration interface, cooling load, gas collection, channel isolation and independent fault response.|Record current, voltage, surface temperature, charge throughput, efficiency, contact heating and fault history.|TMAX configurable 5 V channels · 30/60/80/120/200/300 A, ≤10 ms response, ±0.05% full scale listed. Cell thickness 15–71 mm. MB31 fit unconfirmed.|v6
+Vacuum fixture|Formation gas and possible entrained electrolyte. No fresh solvent. A qualified second electrolyte dose may be specified separately.|Tray → temporary pin removal → sealed vacuum head → reweigh → closure. Control open-port exposure time (s) and head alignment (mm).|Stopper gripper, pressure sensor, trap, vacuum manifold and pin collection. Specify pump capacity, pressure ramp (kPa/s) and residual gas method.|Dry enclosure, compatible seals, exhaust treatment, trap service interval and vacuum permissives.|Log pressure curve, mass change, stopper removal, re-dose authorization and time until reseal.|TMAX TY-SNIM pin handler · ≥12 pieces/min customizable, 15–71 mm cell thickness. Pin handling speed does not establish vacuum dwell.|case
+Seal pin station|Qualified permanent plug and clean port. Check alloy, surface condition and joint dimensions. Prevent liquid residue at the weld.|Indexed cell nest → pin feeder → press/locate → weld → leak test. Specify seating force (N), height (mm) and transfer delay (s).|Vision, displacement probe, laser optics and leak tester. Define focus offset, pulse shape, overlap and seam width (mm).|Local extraction, cooling, enclosed optics and test gas supply if required by the leak method.|Verify pin presence, seating, weld continuity, hermeticity and absence of spatter. Retain leak instrument ID and result.|Han’s Laser example · Ø8 mm pin, 300 W pulsed YAG system, up to 6 pieces/min. Confirm actual pin drawing and weld procedure.|weld
+Aging racks|Sealed cells. No additional solvent. Electrolyte remains internal. Check for swelling, leakage and abnormal temperature.|Tray shuttle → addressed rack → repeated OCV station. Specify shelf load (kg), slot count, spacing (mm) and buffer capacity (cells).|Mapped storage chamber, temperature sensors, OCV probes and time-stamped rack management. Specify sensor calibration and voltage resolution (mV).|Temperature control, monitoring continuity during power loss, alarm routing and approved segregation plan.|Compare open-circuit voltage at matched rest and temperature. Log drift per day and retention time. Investigate abnormal groups.|PEM / VDMA · warm and room-temperature aging may take up to 3 weeks overall. Actual dwell and drift limits require validation.|guide
+Cycler tray and grade lanes|Sealed cells. No fresh solvent or electrolyte. Confirm terminal cleanliness and mechanical restraint requirements.|Tray → channel fixture → discharge test → graded buffers. Specify bin count, queue capacity, probe pitch and contact cycles.|Four-wire sensing, current control, energy integration and temperature monitoring. Define channel current (A), voltage (V), accuracy and calibration interval.|Grid and energy-return capacity, heat rejection, probe cooling and independent cutoff controls.|Store Ah, Wh, temperature, test algorithm, current trace, resistance and assigned grade. Keep retests traceable.|TMAX formation/grading family · 5 V channel options to 300 A. Confirm constant-power mode and fit separately for the MB31 reference test.|v6
+Inspection and reject lanes|Finished insulated cell with identification. No liquid feed. Confirm approved cleaning and contamination criteria.|Index pallet → electrical probes → gauge and scale → scanner → pass or hold lane. Specify reject confirmation and buffer count.|OCV/ACIR meter, insulation tester, dimensional gauge, balance and code reader. Record instrument range, uncertainty, fixture force and calibration.|Stable measurement supply, data connection, electrical guarding and reference standards.|Match serial, grade, mass, dimensions, leak record and insulation result. Failed or missing records require review.|TMAX prismatic sorter example · thickness accuracy ±0.1 mm, insulation instrument 100 kΩ–10 TΩ. Instrument range is not a pass limit.|v7
+Packaging belt|Sealed cells, terminal covers, insulating dividers, protective inserts, cartons and labels. No added solvent. Validate packaging against the shipping route.|Stable supported load → packing bench → checkweigher → label verification → pallet. Specify carton footprint, belt width, load per metre and transfer gaps.|Belt or roller conveyor, guides, stops, scanner and palletizer. Define centre of gravity, roller pitch, speed, carton spacing and restraint.|Drive power and protection, accumulation sensors, guarded pinch points, emergency stops and jam detection.|Reconcile cell IDs, quantity, carton mass, terminal isolation, SOC record, packaging approval and transport documents.|mk GUF-P 2000 · general belt example only. 380–10,000 mm long, selected widths 50–800 mm, up to 80 m/min and 125 kg. Check load and speed together.|belt
+`.trim().split('\n').map(s=>s.split('|'));
+const commonSpecs=[
+['Power and installation','Ask for connected and normal load (kW), peak demand (kVA), voltage (V), phases, frequency (Hz), protection (A), machine footprint and service clearance (mm), mass (kg), point loads (kN), noise (dBA) and heat rejection (kW).'],
+['Service connections','For each used utility, request normal and peak flow, inlet and return conditions and connection size. Air and gas in Nm³/h at stated reference conditions, pressure in bar(g), vacuum in mbar absolute, water in L/min and °C, exhaust in m³/h and Pa. Mark unused services N/A.'],
+['Handling geometry','Request minimum and maximum product size (mm), mass with carrier (kg), orientation, contact material, allowed particle shedding, transfer height (mm), position accuracy (mm), acceleration (m/s²), dwell (s), buffer count and jam recovery.'],
+['Controls and verification','Ask for PLC and operator panel, sensor list, recipe permissions, production data interface, fault log, interlocks, calibration records, service access, spare parts, cleaning/changeover times and factory/site acceptance tests with agreed sample sizes and limits.']
+];
+const chemical=[
+['NMP · cathode carrier','N-methyl-2-pyrrolidone dissolves PVDF in this route. CAS 872-50-4. Electronic-grade reference properties only · specific gravity 1.028 at 25 °C and normal boiling point 202 °C. This is not a dryer setting. Specify battery-grade purity (wt%), water (ppm), metals (ppb), fresh/recovered ratio and lot certificate.','n2'],
+['DI water · anode carrier','Deionized water supports the graphite, carboxymethyl cellulose (CMC) and styrene-butadiene rubber (SBR) route shown. Specify conductivity (µS/cm at 25 °C), total organic carbon (ppb), pH, particle size (µm) and point-of-use quality. Include water already carried by binder dispersions in the mass balance.','guide'],
+['Dryer exhaust · recovery','For NMP lines, trace vapour to capture, condensation and recovery or controlled disposal. Obtain a solvent mass balance (kg/h), emissions basis, monitoring plan and reuse quality limits. Use the actual safety data sheet and site exposure assessment.','nmp'],
+['Electrolyte · liquid retained in cell','Example Merck 930164 contains 1.2 mol/L lithium hexafluorophosphate (LiPF₆) in ethylene carbonate (EC) and ethyl methyl carbonate (EMC), 30:70 solvent mass ratio. This is a catalog example, not an MB31 recipe. Verify additives (wt%), moisture and free acid (ppm), density (g/mL), viscosity (mPa·s) and conductivity (mS/cm) at a stated temperature.','el'],
+['Cleaning and changeover','The coating solvent, electrolyte and cleaning agent have different functions. Ask for approved cleaning media by surface, seal compatibility, residue limit (mg/m²), rinse volume (L), drying endpoint and waste stream. No universal cleaning solvent is assigned.','']
+];
+const movement=[
+['Web · steps 02–05','Foil moves under controlled tension between driven rolls. Specify web width and gauge, roll outside diameter (OD), core inside diameter (ID), edge tracking (mm), tension (N), brake torque (N·m) and splice method. Roll rpm = 1,000 × web m/min ÷ (π × diameter in mm) without slip.','guide'],
+['Sheet belt · step 07','For a proposed vacuum belt, confirm low-shedding contact surface, static dissipation, hole pattern, plenum pressure, filtration, edge support, belt tracking, suction release point and vision trigger. Qualify the belt on actual electrode samples.',''],
+['Pallet system · assembly and test','Bosch Rexroth TS 2plus example · 160 × 160 to 1,200 × 1,200 mm carriers, up to 240 kg per pallet, 6/9/12/15/18 m/min. Options include toothed belt and accumulation roller chain. Confirm the chosen dry-room configuration, maximum accumulation and station positioning.','tr'],
+['Carton conveyor · step 20','mk GUF-P 2000 general belt · 380–10,000 mm length, discrete widths from 50 to 800 mm, up to 125 kg and 80 m/min. Specify belt material, thickness, surface friction, pulley diameter, motor and gearbox, side guides, stop sensors, return tension and cleaning access. Maxima may not apply together.','belt'],
+['Stationary dwell · steps 06, 13, 14, 17, 18','A carrier moves between stations but parts stay in place during processing. Minimum occupied positions = incoming units/h × dwell in hours, rounded up. Add capacity for changeover, faults, retests and loading.','']
+];
+function catalogURL(k,i){return k==='guide'?guide+refs[i][0]:sourceMap[k]}
+const anchors=(k,i,label='Open reference')=>k?'<a rel="noopener" target="_blank" href="'+catalogURL(k,i)+'">'+label+' ↗</a>':'';
+const captions=['Materials & solvents','Transport path','Machine & tooling','Utilities & controls','Quality & traceability','Published example'];
+const fitNote='Check fixture fit. MB31 thickness is 71.7 ± 0.8 mm under 300 ± 20 kgf at delivery SOC, or 70.9–72.5 mm. A 71 mm maximum cannot cover that full tolerance. Confirm compression, film, terminal clearances and datums with drawings.';
+function environmentFor(index){
+ let env='Room 22 ± 2 °C · ISO 7–8. Dew point depends on solvent. Water-based example −5 to +5 °C. NMP examples −30 to 0 °C or −60 to −40 °C.';
+ if(index>=6)env='Assembly area · 22 ± 2 °C · ISO 7 or cleaner · dew point −60 to −30 °C. Confirm the enclosure design for this station.';
+ if(index===12||index===13||index===16)env='Finishing area reference 20–50 °C. No separate humidity or cleanliness class is given for this stage. Monitor cell temperature separately.';
+ if(index===14)env='ISO 7 or cleaner · 22 ± 2 °C air. A negative dew point describes moisture content, not cold room air.';
+ if(index===15)env='The guide describes closing the prismatic port after degassing. It gives no independent sealing temperature or laser schedule.';
+ if(index>=17)env=index===19?'No universal packing or transport temperature is given here. Storage windows apply only to the example model.':'General end-of-line room 22 ± 2 °C. The model-specific cell test takes precedence for comparisons.';
+return env
+}
+function sizingPanel(){
+ return '<details id="sizing"><summary>Calculate belt speed & slurry liquid mass</summary><p>Training estimates only. Enter your own values. Blank fields have no assumed settings.</p><b>Continuous conveyor · one lane</b>'+inp('rate','Carriers per minute')+inp('pitch','Centre spacing (mm)')+inp('mass','Gross kg per loaded carrier')+'<output id="speedResult">Enter rate and spacing.</output><p>Speed = carriers/min × spacing in mm ÷ 1,000. Average linear load = gross kg ÷ spacing in metres. Add allowances for indexing, queues and stops separately.</p><b>Slurry with one liquid carrier</b>'+inp('wetkg','Wet batch mass (kg)')+inp('solidpct','Dry solids (wt%)')+inp('otherkg','Liquid already in ingredients (kg)')+'<output id="massResult">Enter batch mass and solids.</output><p>Total liquid = wet mass × (1 − solids/100). Enter zero explicitly if all starting ingredients are dry. For one liquid only, subtract existing liquid to estimate fresh addition. Mixed solvents need separate balances. This does not predict exhaust or recovery load.</p></details>'
+}
+function inp(id,label){return '<label>'+label+'<input type="number" min="0" step="any" inputmode="decimal" id="'+id+'" oninput="calculateSizing()"></label>'}
+function calculateSizing(){
+ const get=k=>$(k).valueAsNumber,rate=get('rate'),pitch=get('pitch'),mass=get('mass'),wet=get('wetkg'),solids=get('solidpct'),other=get('otherkg'),liquid=wet*(1-solids/100);
+ $('speedResult').textContent=rate>0&&pitch>0?(rate*pitch/1000).toFixed(2)+' m/min'+(mass>0?' · '+(mass*1000/pitch).toFixed(2)+' kg/m':' · add gross mass for load'):'Enter positive rate and spacing.';
+ $('massResult').textContent=wet>0&&solids>0&&solids<100?liquid.toFixed(3)+' kg total liquid · '+(Number.isNaN(other)?'enter existing liquid for remaining mass':other>=0&&other<=liquid+1e-9?Math.max(0,liquid-other).toFixed(3)+' kg to add':'check existing liquid mass'):'Use positive mass and solids between 0 and 100%.';
+}
+
+function showEngineering(){
+ const i=index,r=recordSet[i],alt=winding&&i===7;
+ const item=(k,v)=>'<div class="entry"><b>'+k+'</b><div>'+v+'</div></div>';
+ const section=(title,arr)=>'<details><summary>'+title+'</summary>'+arr.map(([k,v,u])=>item(k,v+' '+anchors(u,u==='guide'?(k.startsWith('DI')?0:1):i))).join('')+'</details>';
+ $('kit').innerHTML='<div class="capline">STATION '+pad(i+1)+' · ENGINEERING REFERENCE <button onclick="showAll()">Search all stages</button></div><h3>'+ (alt?'Continuous winding web':r[0])+'</h3><p>Proposed equipment and supplier questions. Published examples come from different machines and scales.</p>'+captions.map((c,j)=>item(c,alt&&[1,2,5].includes(j)?['','Two separator rolls and two electrode rolls → edge guiding → flat mandrel → removal fixture. Specify independent tension (N) and tracking (mm).','Mandrel geometry (mm), winding speed (m/min), compaction force (N), cut position (mm) and turn count.','','','Prismatic winding example · up to 6 cells/min. '+anchors('guide',7,'Stacking comparison')+' '+anchorsW()][j]:r[j+1]+(j===5?' '+anchors(r[7],i):''))).join('')+([13,14,17].includes(i)?item('Fit warning',fitNote+' '+anchors('sheet',i,'MB31 dimensions')):'')+sizingPanel()+section('Solvents, water & electrolyte',chemical)+section('Conveyor belts, rollers & trays',movement)+section('Supplier checklist for every machine',commonSpecs)+'<div class="tools"><button onclick="exportSpecs()">Export all 20 stages · CSV</button><button onclick="showAll()">Find a specification</button></div>';
+ $('kit').querySelectorAll('details').forEach(d=>d.ontoggle=()=>{if(d.open&&auto)toggleAuto()});
+ $('transport').textContent=alt?'Continuous winding web':r[0];
+}
+function anchorsW(){return '<a target="_blank" rel="noopener" href="'+guide+'14">Winding ↗</a>'}
+function rows(){
+ let out=[];
+ recordSet.forEach((r,i)=>{
+ const id=pad(i+1)+' · '+data[i][0],ref=guide+refs[i][0];
+ out.push([id,'Room environment',environmentFor(i),'Reference only',guide+25]);
+ out.push([id,'Handling',r[0],'Illustrative path',ref]);
+ refs[i].slice(1,4).forEach(str=>{let [a,b]=str.split('=');out.push([id,a,b,'Reference only',a.includes('MB31')?sheet:ref,guide+25])});
+ out.push([id,'Measurements',refs[i][4],'Confirm limits with supplier',ref]);
+ captions.forEach((c,j)=>out.push([id,c,r[j+1],j===5?'Published example':'Proposed specification review',j===5?catalogURL(r[7],i):ref]));
+ if([13,14,17].includes(i))out.push([id,'Fit warning',fitNote,'Verify drawings',sheet,catalogURL(r[7],i)])
+ });
+ out.push(['08 · Winding','Alternative','Two separator and two electrode webs. Up to 6 prismatic cells/min. Qualify web tension, alignment and mandrel dimensions.','Reference only',guide+14]);
+ for(let [title,arr] of [['Solvents',chemical],['Handling',movement],['All stations',commonSpecs]])for(let [k,v,u] of arr)out.push([title,k,v,'Design review',u?catalogURL(u,k.startsWith('DI')?0:1):'']);
+ for(let [h,lines] of groups)for(let row of lines.split('\n'))out.push(['01 · TMAX',h,row.replace('|',' — '),'Transfer equipment',sourceMap.mix]);
+ return out
+}
+function exportSpecs(){
+ const csv=[['Process','Topic','Specification','Basis','Reference URL','Additional reference'],...rows()].map(r=>Array.from({length:6},(_,i)=>'"'+(r[i]||'').replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='LFP-Process-Specifications.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function showAll(){playing=false;sync();$('lookup').value='';findRows();$('catalog').showModal();$('lookup').focus()}
+function findRows(){
+ const terms=$('lookup').value.toLowerCase().trim().split(/\s+/);
+ const hits=rows().filter(r=>terms.every(t=>r.slice(0,4).join(' ').toLowerCase().includes(t)));
+ $('count').textContent=hits.length+' entries';
+ $('results').replaceChildren();
+ for(let [stage,k,v,kind,url,url2] of hits){
+ let d=document.createElement('article');let b=document.createElement('b');b.textContent=stage+' / '+k;d.append(b);
+ let p=document.createElement('p');p.textContent=v;d.append(p);
+ let s=document.createElement('small');s.textContent=kind+' ';d.append(s);
+ for(let href of [url,url2])if(href){let a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.textContent=href===url?'Reference ↗ ':'Room ↗';d.append(a)}
+ $('results').append(d)
+ }
+ $('results').scrollTop=0;
+}
+
+function reference(){
+ showEngineering();
+ const [page,a,b,c,fields,note,...steps]=refs[index];
+ let metrics=[a,b,c],env=environmentFor(index);
+ let extra='',links='';
+ const link=(url,name)=>'<a target="_blank" rel="noopener" href="'+url+'">'+name+' ↗</a>';
+ if(index<3){
+ extra='<strong>Separate water-based LFP pilot study</strong> · '+[
+ 'Eirich EL 1 only. Dry blend 350 rpm for 15 min, then 500 rpm for 5 min. SBR and water 300 rpm for 5 min. Four powder additions at 1,050 rpm for 5 min each. Intensive dispersion 2,000 rpm for 60 min. These speeds do not transfer to the TMAX or PVDF/NMP system.',
+ '15 µm aluminium foil · 160 mm stripe · 200 µm die gap · 160 µm wet film. Convection run I used 1.8 m/min and a 290 rpm pump.',
+ 'Convection run I used a 2.1 m path at 1.8 m/min for 70 s. Zone 1 was 160 °C and zone 2 was 140 °C. The animation depicts a different, generic three-zone oven.'
+ ][index];links+=link(pilot,'LFP study · methods & Table 2')
+ }
+ if(index===0&&transfer){metrics=['Transfer shaft=42 rpm fixed','Working volume=45–100 L','Jacket inlet=≤8 °C'];extra='TMAX transfer head only. The inlet value applies to circulation water. Slurry temperature during transfer is unspecified.';steps.splice(0,3,'Observe shaft','Follow marker','Check rotation');links=link(document.querySelector('#spec a').href,'TMAX · § II')}
+ if(index===7&&winding){metrics=[a,'Prismatic winder=≤6 cells/min','Web tension=To qualify'];steps.splice(0,3,'Align webs','Wind layers','Inspect coil')}
+ if(index===10||index===15){links+=link(weld,'Han’s Laser · prismatic welding');extra=index===10?'Corner geometry affects beam speed and heat input. Use the approved seam drawing and weld cross-section.':'Equipment example only · about 8 mm pin diameter with a 300 W pulsed YAG system, up to 6 pieces/min. Rated power alone does not define a weld.'}
+ if(index>=17){links+=link(sheet,'EVE MB31 · mirrored datasheet');extra=['MB31 fresh-cell reference at 0.5P. Nominal energy 314 Ah × 3.2 V = 1,004.8 Wh. At constant power, current in A = 502.4 W ÷ instantaneous voltage in V.','MB31 reference mass 5,600 ± 300 g. Height including terminals 207.2 ± 0.5 mm. Use the exact model revision for release.','MB31 is an example of a 314 Ah LFP cell. Confirm the latest supplier documents for your actual cell.'][index-17]}
+ $('meters').innerHTML=metrics.map(s=>{const [key,v]=s.split('=');return '<div>'+key+'<b>'+v+'</b></div>'}).join('');
+ $('track').innerHTML=steps.map((v,i)=>'<button onclick="jumpTo('+i+')" title="View animation segment">0'+(i+1)+' · '+v+'</button>').join('');
+ $('process').innerHTML='<h3>'+pad(index+1)+' / '+$('title').textContent+' · Process checks</h3><p>'+env+'</p><strong>Confirm these limits with the process engineer</strong><div class="fields">'+fields.split(' • ').map(v=>'<span>'+v+'</span>').join('')+'</div><p>'+extra+'</p><p>Published examples vary by machine and chemistry. This simulator has no live data or approved production settings.</p>'+link(guide+(winding&&index===7?14:page),'PEM / VDMA 2026 · process')+link(guide+25,'Room conditions')+links+'<details><summary>Unit guide & measurement notes</summary><p>°C = degrees Celsius · K = kelvin for temperature differences · dew point = temperature at which moisture condenses. ISO class describes airborne particle cleanliness.</p><p>1 mm = 1,000 µm · 1 bar = 1,000 mbar = 0.1 MPa · 1 L = 1,000 mL. Absolute pressure is referenced to vacuum. Gauge pressure is relative to the surroundings.</p><p>rpm = revolutions per minute · Hz = cycles per second · kHz = 1,000 Hz · N = newton · N·m = torque · J = joule · W = watt · mPa·s = dynamic viscosity · s⁻¹ = reciprocal seconds · ppm = parts per million · wt% = mass percent · LEL = lower explosive limit.</p><p>A = ampere · V = volt · Ah = charge capacity · Wh = energy · mΩ = milliohm · µΩ = microohm · MΩ = megaohm · SOC = state of charge · OCV = open-circuit voltage · ACIR = AC internal resistance. C-rate scales current by rated capacity. P-rate scales power by rated energy over one hour.</p></details>';
+ $('process').querySelector('details').ontoggle=e=>{if(e.target.open&&auto)toggleAuto()};
+ if(!(index===0&&transfer))$('desc').textContent+=' '+note;
+}
+function jumpTo(i){p=i/3;playing=false;pauseTime=0;sync();draw()}
+function timeline(){
+ const cuts=index===0&&transfer?[0,.333333,.666667,1]:[0,1/3,2/3,1];
+ Array.from($('track').children).forEach((el,i)=>{el.classList.toggle('now',i===Math.min(2,Math.floor(p*3)));el.style.setProperty('--fill',cl((p-cuts[i])*3))})
+}
+
+function update(){
+$('modes').hidden=$('spec').hidden=index!==0;
+$('prep').setAttribute('aria-pressed',String(!transfer));$('tank').setAttribute('aria-pressed',String(transfer));
+let row=index===0&&transfer?['Slurry Transfer','TMAX-JBT100 · 45–100 L working volume','Slurry ko settle hone se rokna','Mixing ke baad bucket ko lifting station par le jaate hain. Transfer head ka impeller 42 RPM par ghoomta hai. Quick coupling se slurry storage tank ya coater tak jaati hai.','Prepared slurry','Slurry to storage or coating','Illustrative check · uniform suspension','Settling before coating']:data[index];
+$('kicker').textContent='STEP '+pad(index+1)+' / 20';
+$('title').textContent=index===7?(winding?'Winding / Jelly Roll':'Z-Stacking'):row[0];
+$('machine').textContent=row[1];
+['action','desc','input','output','qc','defect'].forEach((k,i)=>$(k).textContent=row[i+2]);
+if(index===7&&winding){
+$('action').textContent='Four continuous strips ko roll karna';
+$('desc').textContent='Anode, Separator 1, Cathode aur Separator 2 ek saath wind hote hain. Dono separator strips ki wajah se adjacent turns mein bhi opposite electrodes direct contact mein nahi aate.';
+}
+$('progress').textContent='Station '+(index+1)+' of 20';
+$('mobile').value=index;
+$('variant').style.display=index===7?'inline-block':'none';
+$('variant').textContent=winding?'View Z-Stacking':'View Winding';
+document.querySelectorAll('.phase').forEach((el,i)=>el.classList.toggle('active',i===(index<7?0:index<13?1:2)));
+document.querySelectorAll('.nav').forEach((el,i)=>{el.classList.toggle('active',index===i);el.classList.toggle('done',visited.has(i)&&index!==i);el.querySelector('.num').textContent=visited.has(i)&&index!==i?'✓':pad(i+1)});
+reference();let el=document.querySelector('.nav.active'),aside=document.querySelector('aside');if(el&&aside.clientHeight){const y=el.getBoundingClientRect().top-aside.getBoundingClientRect().top;if(y<0||y>aside.clientHeight-50)aside.scrollTop+=y-aside.clientHeight/2}
+sync();draw()
+}
+function sync(){
+$('play').textContent=playing?'Ⅱ Pause':p>=1?'▶ Replay':'▶ Play';
+$('status').textContent=playing?'● RUNNING':p>=1?'✓ COMPLETE':'Ⅱ PAUSED';
+$('auto').textContent=auto?'Auto Line ON':'Auto Line OFF';$('auto').classList.toggle('auto',auto)
+}
+function go(n){transfer=false;index=n;p=0;playing=true;pauseTime=0;winding=false;update()}
+function restart(){p=0;playing=true;pauseTime=0;sync();draw()}
+function toggle(){if(p>=1&&!playing){restart();return}playing=!playing;sync()}
+function toggleAuto(){auto=!auto;sync()}
+$('seek').oninput=e=>{p=+e.target.value/1000;playing=false;pauseTime=0;sync();draw()};
+data.forEach((row,i)=>{
+let el=document.createElement('button');el.className='nav';el.innerHTML='<span class="num">'+pad(i+1)+'</span><span>'+row[0]+'</span>';el.onclick=()=>go(i);$('nav').appendChild(el);
+let option=document.createElement('option');option.value=i;option.textContent=pad(i+1)+' — '+row[0];$('mobile').appendChild(option)
+});
+function animate(now){
+let dt=Math.min(.1,(now-last)/1000);last=now;
+if(playing){
+let duration=index===7?(winding?11:23):index===13?14:10;
+p=Math.min(1,p+dt*Number($('speed').value)/duration);draw();
+if(p>=1){
+visited.add(index);pauseTime+=dt;
+if(!auto){playing=false;sync()}
+else if(pauseTime>2.6){
+if(index===0&&!transfer){transfer=true;restart();update()}
+else if(index===7&&!winding){winding=true;p=0;pauseTime=0;update()}
+else if(index<19)go(index+1);
+else{playing=false;sync();$('status').textContent='✓ LINE COMPLETE';$('action').textContent='Manufacturing complete ✓'}
+}
+}
+}
+requestAnimationFrame(animate)
+}
+update();requestAnimationFrame(animate);
+</script>
+</body>
+</html>
